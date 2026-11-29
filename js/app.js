@@ -4,7 +4,7 @@ import { podcastTopics } from '../data/podcast.js';
 import * as participation from './participation.js';
 import { mergeSheetRows } from './catalog.js';
 import { activeSection, needsCatalog, parseRoute } from './core/router.js';
-import { fetchArchitectRows } from './integrations/sheets.js';
+import { fetchArchitectRows } from './integrations/sheets.js?v=2';
 import { directory, initFilters, profile } from './features/directory.js';
 import { formPage, initForm } from './features/forms.js';
 import { community, home, initHeroVideo, memberships } from './features/institutional.js';
