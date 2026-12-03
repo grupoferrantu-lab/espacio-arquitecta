@@ -389,6 +389,235 @@ nav a[aria-current=page],
   margin-bottom: 32px;
 }
 
+.list-pagination {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.list-pagination[hidden] {
+  display: none;
+}
+
+.agenda-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.agenda-views button[aria-pressed="false"] {
+  background: transparent;
+  color: var(--accent-ink);
+}
+
+.agenda-views button[aria-pressed="false"]:hover {
+  background: var(--accent);
+}
+
+.agenda-summary {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda-row .date {
+  grid-column: 1;
+  padding-block: 14px;
+}
+
+.agenda-row .date strong {
+  color: #009A97;
+}
+
+.agenda-summary h2 {
+  margin-bottom: 4px;
+  font-size: 27px;
+  letter-spacing: -.6px;
+}
+
+.agenda-summary .agenda-status {
+  margin: 8px 0 0;
+}
+
+.agenda-details {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+  font-size: 14px;
+}
+
+.agenda-details dt {
+  font-weight: bold;
+}
+
+.agenda-details dd {
+  margin: 0;
+}
+
+.agenda-status[data-phase="cancelled"] {
+  background: #1F2D3D;
+  color: var(--paper);
+}
+
+.agenda-status[data-phase="postponed"] {
+  background: #FFD166;
+  color: var(--ink);
+}
+
+.agenda-row .agenda-row-summary {
+  margin-top: 6px;
+  max-width: 62ch;
+}
+
+.agenda-detail {
+  --agenda-tint: #dff1ef;
+  --agenda-panel: #edf6f5;
+  --agenda-teal: #327a77;
+  --agenda-gutter: clamp(16px, 2.8vw, 32px);
+  max-width: 1000px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.agenda-detail .agenda-crumb {
+  background: var(--agenda-tint);
+  padding: 14px var(--agenda-gutter) 0;
+  margin: 0;
+  border-radius: 11px 11px 0 0;
+}
+
+.agenda-hero {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  padding: 14px var(--agenda-gutter) var(--agenda-gutter);
+  border: 0;
+  background: var(--agenda-tint);
+}
+
+.agenda-hero.has-image {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.agenda-hero h1 {
+  max-width: 24ch;
+  margin-bottom: 0;
+  font-size: clamp(27px, 3.1vw, 39px);
+  letter-spacing: -.025em;
+}
+
+.agenda-hero .lead {
+  max-width: 65ch;
+  margin: 12px 0 0;
+  font-size: 16px;
+}
+
+.agenda-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.agenda-type {
+  color: var(--agenda-teal);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.agenda-hero-tags .tag {
+  margin: 0;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.agenda-hero-image {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.agenda-featured { background: var(--accent); color: var(--ink); }
+.agenda-detail .agenda-status[data-phase="upcoming"] { background: #dceee3; color: #214e36; }
+.agenda-detail .agenda-status[data-phase="ongoing"] { background: #dae8f6; color: #214b70; }
+.agenda-detail .agenda-status[data-phase="past"] { background: #e8e9ea; color: #42464b; }
+.agenda-detail .agenda-status[data-phase="cancelled"] { background: #f6dddd; color: #882f2f; }
+.agenda-detail .agenda-status[data-phase="postponed"] { background: #ffe6ad; color: #654500; }
+
+.agenda-body:not([hidden]) {
+  padding: var(--agenda-gutter);
+}
+
+.agenda-body.has-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(16px, 2.8vw, 30px);
+  align-items: start;
+}
+
+.agenda-body.has-columns .agenda-info { grid-column: 2; grid-row: 1; }
+.agenda-body.has-columns .agenda-editorial { grid-column: 1; grid-row: 1; }
+.agenda-detail h2 { font-size: clamp(18px, 2vw, 23px); margin-bottom: 10px; letter-spacing: -.015em; }
+.agenda-editorial section + section,
+.agenda-editorial section + #agenda-related { margin-top: 26px; }
+.agenda-description { white-space: pre-line; margin-bottom: 12px; }
+.agenda-editorial > section + .agenda-organizer { border-top: 1px solid var(--line); padding-top: 16px; }
+.agenda-organizer p { display: flex; align-items: center; gap: 10px; margin-bottom: 0; }
+.agenda-organizer-initials {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 12px;
+}
+.agenda-info { background: var(--agenda-panel); border-radius: 8px; padding: clamp(14px, 2vw, 22px); }
+.agenda-info .agenda-details { margin: 0; gap: 12px; }
+.agenda-info .agenda-details dt { display: flex; align-items: center; gap: 8px; }
+.agenda-info .agenda-details svg { width: 16px; height: 16px; color: var(--agenda-teal); }
+.agenda-info .agenda-details dd { margin-left: 24px; }
+.agenda-info .actions { display: grid; margin-top: 16px; gap: 8px; }
+.agenda-info .agenda-details + .actions { border-top: 1px solid var(--line); padding-top: 14px; }
+.agenda-info .actions .button { background: var(--agenda-teal); border-color: var(--agenda-teal); color: #fff; text-align: center; }
+.agenda-info .actions .secondary { background: transparent; color: var(--agenda-teal); }
+.agenda-info .actions .button:hover { background: var(--ink); color: #fff; }
+.agenda-architects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; }
+.agenda-architects .person { padding: 14px; }
+.agenda-architects .person h3 { font-size: 20px; margin: 0; }
+.agenda-share { padding: 18px var(--agenda-gutter); border-top: 1px solid var(--line); }
+.agenda-share .actions { margin: 0 0 14px; gap: 8px; }
+.agenda-share [hidden] { display: none; }
+#agenda-share-status:empty { margin: 0; }
+
+@media (max-width: 720px) {
+  .agenda-hero.has-image,
+  .agenda-body.has-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agenda-body.has-columns .agenda-info,
+  .agenda-body.has-columns .agenda-editorial {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
 .directory-intro img {
   display: block;
   width: 100%;

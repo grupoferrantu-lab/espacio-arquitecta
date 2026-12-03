@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { normalizeAgendaRows } from '../js/agenda.js';
 import { test } from 'node:test';
 import { mergeSheetRows } from '../js/catalog.js';
 import { activeSection, needsCatalog, parseRoute } from '../js/core/router.js';
@@ -62,4 +63,19 @@ test('el adaptador acepta listas vacías y distingue errores de HTTP y de format
   await assert.rejects(fetchArchitectRows(), /Formato inesperado/);
   fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
   await assert.rejects(fetchArchitectRows(), /HTTP 503/);
+});
+test('Agenda convierte las vistas previas de Drive en imágenes y conserva las URL directas', () => {
+  const images = [
+    'https://drive.google.com/file/d/archivo_1/view?usp=sharing&resourcekey=llave',
+    'https://example.com/imagen.jpg',
+    'javascript:void(0)',
+  ];
+  const events = normalizeAgendaRows(images.map((imagen_url, index) => ({
+    id: String(index), titulo: 'Actividad', imagen_url,
+  })));
+  assert.deepEqual(events.map(event => event.image), [
+    'https://drive.google.com/thumbnail?id=archivo_1&sz=w1000&resourcekey=llave',
+    'https://example.com/imagen.jpg',
+    '',
+  ]);
 });
