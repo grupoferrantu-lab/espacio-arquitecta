@@ -1,9 +1,7 @@
 import { encounterArticle } from '../../data/encuentro-mujeres-arquitectas.js';
 import { offerings } from '../../data/lab.js';
 import * as participation from '../participation.js';
-import { crumb, heading, link, missing, notice, shell } from '../ui/templates.js';
-
-const eventRow=e=>`<article class="event"><div class="date"><strong>${e.day}</strong>${e.month}</div><div><h3>${link('actividad/'+e.id,e.title)}</h3><p>${e.type} · Actividad ficticia</p></div>${link('actividad/'+e.id,'Ver actividad ↗','button secondary small')}</article>`;
+import { crumb, heading, link, missing, shell } from '../ui/templates.js';
 
 export function services() {
   return shell(
@@ -51,17 +49,4 @@ export function mentoring() {
     '<article class="person"><h2>De profesional a liderazgo</h2><p>Trabaja un objetivo de liderazgo con pasos concretos para tu práctica profesional.</p></article></div>' +
     '<p class="notice" style="margin-top:32px">Programas propuestos. Fechas, duración específica, precios y condiciones por definir.</p>' +
     link('servicios', 'Volver al LAB →', 'button secondary'));
-}
-
-export function agenda(events) {
-  return shell(heading('Agenda / Actividades ficticias', 'Encontrarnos abre caminos.',
-    'Fechas ilustrativas, sin convocatoria vigente ni inscripciones reales. Año de referencia: 2026.') + notice + events.map(eventRow).join(''));
-}
-
-export function activity(id, events) {
-  const e = events.find(event => event.id === id);
-  return e ? shell(crumb('agenda', 'Agenda') + heading(e.type, e.title, e.text) + notice +
-    `<p>${e.day} de ${e.month.toLowerCase()} · 2026 · Fecha ilustrativa, no confirmada</p>` +
-    link('inscripcion/' + e.id, 'Probar inscripción demostrativa ↗', 'button') +
-    '<h2 style="margin-top:55px">Sigue conectando</h2>' + link('directorio', 'Explorar profesionales →')) : missing();
 }

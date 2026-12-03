@@ -6,17 +6,25 @@ function safe(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
 }
 
+export { safe as escapeHtml };
+
+export function driveImageUrl(url) {
+  if (url.hostname !== 'drive.google.com') return url.href;
+  const fileId = url.pathname.match(/^\/file\/d\/([\w-]+)/)?.[1] || url.searchParams.get('id');
+  if (!fileId || !validId.test(fileId)) return url.href;
+  const thumbnail = new URL('https://drive.google.com/thumbnail');
+  thumbnail.searchParams.set('id', fileId);
+  thumbnail.searchParams.set('sz', 'w1000');
+  const resourceKey = url.searchParams.get('resourcekey');
+  if (resourceKey) thumbnail.searchParams.set('resourcekey', resourceKey);
+  return thumbnail.href;
+}
+
 function publicImage(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:') return '';
-    if (url.hostname === 'drive.google.com') {
-      const fileId = url.pathname.match(/^\/file\/d\/([\w-]+)/)?.[1] || url.searchParams.get('id');
-      if (fileId && validId.test(fileId)) {
-        return safe(`https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`);
-      }
-    }
-    return safe(url.href);
+    return safe(driveImageUrl(url));
   } catch {
     return '';
   }
