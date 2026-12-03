@@ -150,6 +150,51 @@ for (const prefix of ['', 'pruebas/']) {
   });
 }
 
+test('el directorio filtra todos los perfiles antes de paginar', async () => {
+  const profiles = Array.from({ length: 13 }, (_, index) => ({
+    ...sheetRows[0],
+    id: `perfil-${index + 1}`,
+    name: `Arquitecta ${index + 1}`,
+    city: index < 6 ? 'Santiago' : 'Valparaíso',
+    field: index < 12 ? 'Vivienda' : 'Urbanismo',
+  }));
+
+  await withPage({ width: 390, height: 844 }, async page => {
+    await page.goto(`${baseUrl}pruebas/#/directorio`);
+    const cards = page.locator('#results .person');
+    const pagination = page.getByRole('navigation', { name: 'Paginación del directorio' });
+    const previous = pagination.getByRole('button', { name: 'Anterior' });
+    const next = pagination.getByRole('button', { name: 'Siguiente' });
+    await pagination.getByText('Página 1 de 3').waitFor();
+    assert.equal(await cards.count(), 6);
+    assert.equal(await previous.isDisabled(), true);
+    await next.press('Enter');
+    await pagination.getByText('Página 2 de 3').waitFor();
+    assert.equal(await page.locator(':focus').getAttribute('id'), 'results');
+    assert.equal(await cards.count(), 6);
+    await next.click();
+    await pagination.getByText('Página 3 de 3').waitFor();
+    assert.equal(await cards.count(), 1);
+    assert.equal(await next.isDisabled(), true);
+    await previous.click();
+    await pagination.getByText('Página 2 de 3').waitFor();
+
+    await page.getByLabel('Ciudad').selectOption('Valparaíso');
+    await pagination.getByText('Página 1 de 2').waitFor();
+    await cards.getByText('Arquitecta 7', { exact: true }).waitFor();
+    await page.getByLabel('Especialidad').selectOption('Urbanismo');
+    await page.getByRole('searchbox').fill('valparaiso');
+    await cards.getByText('Arquitecta 13', { exact: true }).waitFor();
+    assert.equal(await cards.count(), 1);
+    assert.equal(await page.locator('#count').textContent(), '1 de 13 perfiles');
+    assert.equal(await pagination.isVisible(), false);
+
+    await page.getByRole('button', { name: 'Limpiar' }).click();
+    await pagination.getByText('Página 1 de 3').waitFor();
+    assert.equal(await cards.count(), 6);
+  }, { json: profiles });
+});
+
 test('participación de Encuentros conserva el estado en la pestaña', async () => {
   await withPage({ width: 1366, height: 900 }, async page => {
     const article = `${baseUrl}pruebas/#/encuentros/mujeres-arquitectas`;
@@ -187,14 +232,166 @@ test('el directorio distingue una lista vacía de un fallo de Sheets', async () 
 });
 test('las vistas extraídas conservan enlaces de LAB, agenda y membresías', async () => {
   await withPage({ width: 1366, height: 900 }, async page => {
+    await page.route('**/exec?tipo=agenda', route => route.fulfill({ json: [
+      { id: 'AGE001', titulo: 'Miradas que construyen comunidad', fecha_inicio: '2099-11-12',
+        estado_temporal: 'PROXIMO', inscripcion_url: 'https://example.com/inscripcion' },
+    ] }));
     await page.goto(`${baseUrl}pruebas/#/servicios`);
     await page.getByRole('link', { name: 'Ver Agenda' }).click();
     await page.getByRole('link', { name: 'Miradas que construyen comunidad' }).click();
-    await page.getByRole('link', { name: /Probar inscripción demostrativa/ }).click();
-    await page.getByRole('heading', { name: 'Imaginemos el próximo encuentro.' }).waitFor();
+    await page.waitForURL('**/#/actividad/AGE001');
+    assert.equal(await page.getByRole('link', { name: /Inscribirme/ }).getAttribute('href'),
+      'https://example.com/inscripcion');
     await page.goto(`${baseUrl}pruebas/#/membresias`);
     await page.getByRole('link', { name: 'Publicidad' }).click();
     assert.equal(await page.locator('select[name=interes]').inputValue(), 'Ser Partner (patrocinio, publicidad u otro)');
+  });
+});
+
+test('Agenda filtra y ordena la lista completa antes de paginar', async () => {
+  const row = (id, titulo, fecha_inicio, extra) => ({
+    id, titulo, fecha_inicio, estado_temporal: 'PROXIMO', inscripcion_url: 'https://example.com/inscribir',
+    informacion_url: 'https://example.com/detalles', ...extra,
+  });
+  const rows = [
+    ...Array.from({ length: 7 }, (_, index) => row('fut-' + index, 'Próxima ' + index,
+      '2026-12-' + (20 - index))),
+    row('pas-1', 'Realizada antigua', '2026-11-12', { estado_temporal: 'FINALIZADO' }),
+    row('can', 'Cancelada', '2026-12-04', { estado_temporal: 'CANCELADO' }),
+    row('pos', 'Postergada', '2026-12-04', { estado_temporal: 'POSTERGADO' }),
+    row('pas-2', 'Realizada reciente', '2026-12-02', { estado_temporal: 'FINALIZADO' }),
+    row('curso', 'En curso <img src="x">', '2026-12-03', {
+      hora_inicio: '21:00', hora_fin: '23:59', gratuito: true, imagen_url: 'javascript:void(0)',
+      tipo: 'Taller', modalidad: 'Presencial',
+      estado_temporal: 'EN_CURSO',
+    }),
+  ];
+  await withPage({ width: 390, height: 844 }, async page => {
+    let requests = 0;
+    await page.route('**/exec?tipo=agenda', route => {
+      requests++;
+      return route.fulfill({ json: rows });
+    });
+    await page.goto(`${baseUrl}pruebas/#/agenda`);
+    const results = page.locator('#agenda-results');
+    const titles = results.getByRole('heading', { level: 2 });
+    const pagination = page.getByRole('navigation', { name: 'Paginación de la agenda' });
+    await pagination.getByText('Página 1 de 2').waitFor();
+    assert.equal(await titles.count(), 6);
+    const current = results.locator('.agenda-row').first();
+    assert.equal(await titles.first().textContent(), 'En curso <img src="x">');
+    await current.getByText('En curso', { exact: true }).waitFor();
+    await current.getByText('Taller · Presencial', { exact: true }).waitFor();
+    assert.equal(await current.locator('.date').getAttribute('datetime'), '2026-12-03');
+    assert.equal(await current.locator('.date').textContent(), '03DIC');
+    await current.getByRole('link', { name: /Ver actividad/ }).click();
+    await page.waitForURL('**/#/actividad/curso');
+    await page.getByText('3 de diciembre de 2026', { exact: true }).waitFor();
+    await page.getByText('Actividad gratuita', { exact: true }).waitFor();
+    assert.equal(await page.locator('main img').count(), 0);
+    await page.goBack();
+    await pagination.getByText('Página 1 de 2').waitFor();
+    await pagination.getByRole('button', { name: 'Siguiente' }).press('Enter');
+    await pagination.getByText('Página 2 de 2').waitFor();
+    assert.deepEqual(await titles.allTextContents(), ['Próxima 1', 'Próxima 0']);
+    await titles.first().getByRole('link').click();
+    await page.getByRole('link', { name: /Volver a la Agenda/ }).click();
+    await pagination.getByText('Página 2 de 2').waitFor();
+
+    await page.getByRole('button', { name: 'Actividades realizadas' }).click();
+    assert.deepEqual(await titles.allTextContents(), ['Realizada reciente', 'Realizada antigua']);
+    assert.equal(await pagination.isVisible(), false);
+    await page.getByRole('button', { name: 'Todas las actividades' }).click();
+    await pagination.getByText('Página 1 de 2').waitFor();
+    for (const phase of ['cancelled', 'postponed']) {
+      const row = results.locator('.agenda-row').filter({ has: page.locator(`[data-phase="${phase}"]`) });
+      assert.equal(await row.count(), 1);
+      await row.getByRole('link', { name: /Ver actividad/ }).click();
+      await page.getByRole('link', { name: /Más información/ }).waitFor();
+      assert.equal(await page.getByRole('link', { name: /Inscribirme/ }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: /Agregar a mi calendario/ }).count(), 0);
+      await page.goBack();
+      await page.getByRole('button', { name: 'Todas las actividades' }).click();
+    }
+    await page.goto(`${baseUrl}pruebas/#/inscripcion/can`);
+    await page.getByRole('heading', { name: 'Cancelada', exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: /Inscribirme/ }).count(), 0);
+    assert.equal(requests, 1);
+  });
+});
+
+test('la ficha editorial usa resumen, perfiles vinculados y calendario de Chile', async () => {
+  const profiles = Array.from({ length: 5 }, (_, index) => ({
+    ...sheetRows[0], id: 'perfil-' + index, name: 'Arquitecta ' + index,
+  }));
+  await withPage({ width: 390, height: 844 }, async page => {
+    await page.route('**/exec?tipo=agenda', route => route.fulfill({ json: [
+      { id: 'evento', titulo: 'Taller editorial', resumen: 'Resumen de prueba',
+        descripcion: 'Línea uno\nLínea dos\n\nSegundo párrafo', destacado: true,
+        organizador: 'Organización', estado_temporal: 'PROXIMO', fecha_inicio: '2026-12-15',
+        fecha_fin: '2026-12-15', hora_inicio: '18:00', ubicacion: 'Edificio', ciudad: 'Santiago',
+        arquitectas_ids: ['perfil-4', 'sin-publicar'] },
+      { id: 'dia-completo', titulo: 'Día completo', resumen: 'Texto único', descripcion: 'Texto único',
+        estado_temporal: 'PROXIMO', fecha_inicio: '2026-12-16', fecha_fin: '2026-12-17' },
+    ] }));
+    await page.goto(`${baseUrl}pruebas/#/agenda`);
+    await page.getByText('Resumen de prueba', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Segundo párrafo', { exact: true }).count(), 0);
+    await page.getByRole('link', { name: 'Taller editorial' }).click();
+    await page.locator('.agenda-hero').getByText('Resumen de prueba', { exact: true }).waitFor();
+    assert.deepEqual(await page.locator('.agenda-description').allTextContents(),
+      ['Línea uno\nLínea dos', 'Segundo párrafo']);
+    await page.getByText('Destacada', { exact: true }).waitFor();
+    await page.getByText('Organización', { exact: true }).waitFor();
+    assert.equal(await page.locator('.agenda-info time[datetime="2026-12-15"]').count(), 1);
+    assert.equal(await page.locator('.agenda-info time[datetime="18:00"]').count(), 1);
+    assert.equal(await page.getByText('Valor', { exact: true }).count(), 0);
+    const related = page.locator('#agenda-related');
+    await related.getByRole('link', { name: /Arquitecta 4/ }).waitFor();
+    assert.equal(await related.getByRole('link').count(), 1);
+    assert.equal(await page.getByRole('link', { name: /Compartir por WhatsApp/ }).getAttribute('href'),
+      'https://wa.me/?text=' + encodeURIComponent('Taller editorial\n' + page.url()));
+
+    async function downloadCalendar() {
+      const pending = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Agregar a mi calendario' }).click();
+      const download = await pending;
+      return readFile(await download.path(), 'utf8');
+    }
+    const timed = await downloadCalendar();
+    assert.match(timed, /DTSTART:20261215T210000Z/);
+    assert.doesNotMatch(timed, /DTEND/);
+    assert.match(timed, /LOCATION:Edificio · Santiago/);
+    await page.goto(`${baseUrl}pruebas/#/actividad/dia-completo`);
+    await page.getByText('Texto único', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Texto único', { exact: true }).count(), 1);
+    assert.equal(await page.getByRole('heading', { name: 'Sobre la actividad' }).count(), 0);
+    assert.equal(await page.getByRole('heading', { name: /Arquitectas vinculadas/ }).count(), 0);
+    const allDay = await downloadCalendar();
+    assert.match(allDay, /DTSTART;VALUE=DATE:20261216/);
+    assert.match(allDay, /DTEND;VALUE=DATE:20261218/);
+  }, { json: profiles });
+});
+
+test('Agenda muestra carga, permite reintentar y distingue una lista vacía', async () => {
+  await withPage({ width: 1366, height: 900 }, async page => {
+    let respond;
+    const firstResponse = new Promise(resolve => { respond = resolve; });
+    let requests = 0;
+    await page.route('**/exec?tipo=agenda', async route => {
+      if (++requests === 1) {
+        await firstResponse;
+        return route.fulfill({ status: 503 });
+      }
+      return route.fulfill({ json: [] });
+    });
+    await page.goto(`${baseUrl}#/agenda`);
+    await page.getByRole('status').filter({ hasText: 'Cargando actividades' }).waitFor();
+    respond();
+    await page.getByRole('alert').filter({ hasText: 'No fue posible cargar la agenda' }).waitFor();
+    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByText('No hay próximas actividades.').waitFor();
+    assert.equal(requests, 2);
   });
 });
 

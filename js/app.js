@@ -1,14 +1,15 @@
 /* Navegación por hash para alojamiento estático. Sin backend ni persistencia. */
-import { events } from '../data/lab.js';
 import { podcastTopics } from '../data/podcast.js';
+import { normalizeAgendaRows } from './agenda.js?v=2';
 import * as participation from './participation.js';
 import { mergeSheetRows } from './catalog.js';
 import { activeSection, needsCatalog, parseRoute } from './core/router.js';
-import { fetchArchitectRows } from './integrations/sheets.js?v=2';
+import { fetchAgendaRows, fetchArchitectRows } from './integrations/sheets.js?v=3';
+import { activity, agenda, initActivity, initAgenda, renderRelatedArchitects } from './features/agenda.js?v=4';
 import { directory, initFilters, profile } from './features/directory.js';
 import { formPage, initForm } from './features/forms.js';
 import { community, home, initHeroVideo, memberships } from './features/institutional.js';
-import { activity, agenda, encounterPublication, encounters, mentoring, services } from './features/lab.js';
+import { encounterPublication, encounters, mentoring, services } from './features/lab.js';
 import { collectionPage, initCollectionFilters, publication, publicationSection } from './features/publications.js';
 import { heading, missing, shell } from './ui/templates.js';
 
@@ -19,9 +20,12 @@ const main = document.querySelector('main'),
 const catalog = {
   people: [],
   publications: [],
-  events,
   podcastTopics,
 };
+const agendaPages = new Set(['agenda', 'actividad', 'inscripcion']);
+const isActivity = page => page === 'actividad' || page === 'inscripcion';
+let events = [];
+let agendaLoadState = 'idle';
 let architectLoadState = 'idle';
 let displayedRoute;
 
@@ -40,6 +44,9 @@ function renderView(route) {
   const { page, id } = route;
   const usesCatalog = needsCatalog(route);
   if (usesCatalog && architectLoadState === 'idle') loadSheetArchitects();
+  if (agendaPages.has(page) && agendaLoadState === 'idle') loadAgenda();
+  const agendaEvent = isActivity(page) ? events.find(event => event.id === id) : undefined;
+  if (agendaEvent?.architectIds.length && architectLoadState === 'idle') loadSheetArchitects();
   const person = page === 'proyectos' && id
     ? catalog.people.find(p => p.id === id)
     : undefined;
@@ -84,18 +91,16 @@ function renderView(route) {
         html = publication(id, catalog);
         break;
       case 'agenda':
-        html = agenda(catalog.events);
+        html = agenda(agendaLoadState);
         break;
       case 'actividad':
-        html = activity(id, catalog.events);
+      case 'inscripcion':
+        html = activity(agendaEvent, agendaLoadState);
         break;
       case 'contacto':
         html = !id || id === 'publicidad' || id === 'membresia' || catalog.people.some(p => p.id === id)
           ? formPage(page, id, catalog)
           : missing();
-        break;
-      case 'inscripcion':
-        html = catalog.events.some(e => e.id === id) ? formPage(page, id, catalog) : missing();
         break;
       case 'participa':
         html = id === 'membresia' ? memberships() : formPage(page, id, catalog);
@@ -125,6 +130,15 @@ function renderView(route) {
 
   if (page === 'inicio') initHeroVideo(main);
   if (page === 'directorio') initFilters(main, catalog.people, architectLoadState);
+  if (page === 'agenda' && agendaLoadState === 'ready') initAgenda(main, events);
+  if (agendaEvent) {
+    initActivity(main, agendaEvent);
+    renderRelatedArchitects(main, agendaEvent, catalog.people);
+  }
+  main.querySelector('#agenda-retry')?.addEventListener('click', () => {
+    loadAgenda();
+    renderView(route);
+  });
   if (main.querySelector('#collection-filters')) initCollectionFilters(main, page, person, catalog);
   if (main.querySelector('#demo-form')) initForm(main);
   if (main.querySelector('#editorial-participation')) participation.mount(id);
@@ -175,6 +189,24 @@ async function loadSheetArchitects() {
   const locationRoute = parseRoute(location.hash);
   const route = locationRoute.skipToContent ? displayedRoute : locationRoute;
   if (route && needsCatalog(route)) renderView(route);
+  else if (route && isActivity(route.page)) {
+    const event = events.find(event => event.id === route.id);
+    if (event) renderRelatedArchitects(main, event, catalog.people);
+  }
+}
+
+async function loadAgenda() {
+  agendaLoadState = 'loading';
+  try {
+    events = normalizeAgendaRows(await fetchAgendaRows());
+    agendaLoadState = 'ready';
+  } catch (error) {
+    agendaLoadState = 'error';
+    console.warn('No se pudieron cargar las actividades de Agenda.', error);
+  }
+  const locationRoute = parseRoute(location.hash);
+  const route = locationRoute.skipToContent ? displayedRoute : locationRoute;
+  if (route && agendaPages.has(route.page)) renderView(route);
 }
 
 window.addEventListener('hashchange', render);

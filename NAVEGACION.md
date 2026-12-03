@@ -27,8 +27,14 @@ flowchart TD
 | Podcast | `#/voces` |
 | Detalles de obras | `#/publicacion/:id` |
 | LAB, mentorías y artículos de Encuentros | `#/servicios`, `#/servicios/mentoria`, `#/servicios/encuentros`, `#/encuentros/:id` |
-| Agenda e inscripción | `#/agenda`, `#/actividad/:id`, `#/inscripcion/:id` |
+| Agenda e inscripción | `#/agenda`, `#/actividad/:id`. `#/inscripcion/:id` también abre el detalle. |
 | Enviar obra y membresías | `#/participa/obra`, `#/membresias` |
 | Contacto | `#/contacto`, `#/contacto/:id`, `#/contacto/membresia`, `#/contacto/publicidad` |
+
+El directorio muestra hasta seis perfiles por página. La búsqueda por nombre, ciudad o especialidad y los filtros de ciudad y especialidad se aplican a todo el directorio. Al cambiar o limpiar los filtros, el listado vuelve a la primera página.
+
+Agenda consulta la lista completa de Apps Script con `?tipo=agenda` al abrirla por primera vez y reutiliza los datos durante la navegación. Abre en Próximas actividades, incluidas las que están en curso, en orden de inicio. Realizadas se ordena de la más reciente a la más antigua. Todas incluye también las canceladas y postergadas. Cada vista pagina sus resultados de seis en seis.
+
+Cada fila de Agenda muestra el día y mes de inicio, el título, el tipo, la modalidad y el resumen cuando existe. La ficha usa el estado temporal de la API, muestra la información disponible y enlaza los perfiles publicados del directorio. Las actividades próximas o en curso ofrecen inscripción si existe una URL y descarga de calendario si tienen fecha suficiente. El archivo de calendario interpreta los horarios en la zona de Chile continental. Desde la ficha se puede compartir el enlace y volver a la vista y página seleccionadas durante la navegación.
 
 Los listados de Podcast y Obras permiten combinar filtros de arquitecta y tema. El episodio visible en Podcast enlaza a Spotify. Los artículos de Encuentros vuelven a su listado en el LAB. Las reacciones y comentarios de prueba se mantienen en memoria mientras se navega en la misma pestaña.
