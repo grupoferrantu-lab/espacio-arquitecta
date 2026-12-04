@@ -104,13 +104,19 @@ for (const viewport of [{ width: 1366, height: 900 }, { width: 390, height: 844 
           if (route.startsWith('perfil/') || route === 'directorio') {
             await page.getByText('Ángela Prueba', { exact: true }).waitFor();
           }
-          await page.evaluate(async () => {
+          await page.evaluate(async isReference => {
+            if (isReference) {
+              const banner = document.querySelector('.demo-bar').firstChild;
+              banner.textContent = banner.textContent.replace('MAQUETA DEMOSTRATIVA', 'SITIO EN DESARROLLO');
+              document.querySelector('footer > small').textContent = 'Sitio en desarrollo · Incluye contenidos de prueba';
+              document.querySelector('.art-caption span')?.remove();
+            }
             document.activeElement?.blur();
             for (const image of document.images) image.loading = 'eager';
             await Promise.all([...document.images].map(image => image.decode().catch(() => {})));
             await document.fonts.ready;
             window.scrollTo(0, 0);
-          });
+          }, prefix.startsWith('referencia/'));
           const screenshot = await page.screenshot({
             fullPage: true, animations: 'disabled', style: 'video { visibility: hidden }',
           });
