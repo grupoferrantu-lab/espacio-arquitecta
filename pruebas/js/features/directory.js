@@ -48,7 +48,7 @@ export function profile(id, people) {
     <div class="profile-head"><div><p class="eyebrow">Arquitecta / Perfil ficticio</p>
       <h1>${p.name}</h1><span class="tag">${p.field} · ${p.city}</span>
       <p class="lead">${p.bio}</p>
-      <div class="actions">${link('contacto/' + p.id, 'Probar contacto demostrativo ↗', 'button')}${worksLink}</div>
+      <div class="actions">${link('contacto/' + p.id, 'Consultar sobre este perfil ↗', 'button')}${worksLink}</div>
     </div><div class="profile-visual"><div class="avatar" style="background:${p.color}"
       aria-label="Monograma de ${p.name}">${p.initials}</div></div></div>${notice}`);
 }

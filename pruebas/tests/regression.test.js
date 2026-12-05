@@ -85,6 +85,7 @@ async function withPage(viewport, check, sheetsResponse = { json: sheetRows }) {
     }
   });
   try {
+    await mockTurnstile(page);
     await page.route('https://script.google.com/**', route => route.fulfill(sheetsResponse));
     await page.route('**/*.mp4', route => route.abort());
     await check(page);
@@ -133,7 +134,7 @@ for (const prefix of ['', 'pruebas/']) {
     await withPage({ width: 390, height: 844 }, async page => {
       await page.goto(`${baseUrl}${prefix}`);
       await page.getByRole('button', { name: 'Menú' }).click();
-      await page.getByRole('link', { name: 'Arquitectas|Oficios y Obras' }).click();
+      await page.getByRole('link', { name: 'Arquitectas | Oficios y Obras' }).click();
       await page.getByText('Ángela Prueba', { exact: true }).waitFor();
       const search = page.getByRole('searchbox');
       await search.fill('angela');
@@ -149,12 +150,123 @@ for (const prefix of ['', 'pruebas/']) {
       await page.goBack();
       await page.getByRole('heading', { name: 'Obras de Ángela Prueba' }).waitFor();
       await page.goto(`${baseUrl}${prefix}#/contacto`);
-      await page.getByRole('button', { name: /Probar validación/ }).click();
-      assert.equal(await page.locator('[aria-invalid=true]').count(), 5);
+      await page.getByRole('button', { name: /Enviar solicitud/ }).click();
+      assert.equal(await page.locator('[aria-invalid=true]').count(), 4);
       assert.equal(await page.locator(':focus').getAttribute('name'), 'nombre');
     });
   });
 }
+
+async function mockTurnstile(page) {
+  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.turnstile = {
+      render(container, options) {
+        window.testWidget = options;
+        options.callback('token-' + options.action);
+        return options.action;
+      },
+      reset() {
+        window.widgetResets = (window.widgetResets || 0) + 1;
+        window.testWidget.callback('token-' + window.testWidget.action);
+      },
+      remove() {},
+    };`,
+  }));
+}
+
+test('solicitudes reales con API y Turnstile simulados', async () => {
+  await withPage({ width: 390, height: 844 }, async page => {
+    const submissions = [];
+    let catalogAvailable = false;
+    let releaseContact;
+    const holdContact = new Promise(resolve => { releaseContact = resolve; });
+    await page.route(/https:\/\/script\.google\.com\/macros\/s\/AKfycbzByIsypoNw_NUDdKyjuX4XKKAPjEq2BspWu3BRf-mv0fh3NO5wlCdoTyufQy5Dp7pv\/exec/, async route => {
+      const request = route.request();
+      if (request.method() === 'GET') {
+        await route.fulfill({ json: catalogAvailable ? {
+          ok: true,
+          datos: [
+            { codigo: 'B', nombre: 'Segunda opción', orden: 2 },
+            { codigo: 'A', nombre: '<b>Primera opción</b>', orden: 1 },
+          ],
+        } : { ok: false } });
+        return;
+      }
+      assert.equal(request.headers()['content-type'], 'text/plain;charset=UTF-8');
+      const payload = JSON.parse(request.postData());
+      submissions.push(payload);
+      if (payload.tipo === 'contacto') await holdContact;
+      await route.fulfill({ json: payload.tipo === 'contacto'
+        ? { ok: false, mensaje: '<b>Intenta nuevamente</b>' }
+        : { ok: true, mensaje: 'Obra registrada.', id: 'OB-100' } });
+    });
+
+    const form = page.locator('#request-form');
+    const status = page.locator('#request-status');
+    const fillContact = async () => {
+      await form.locator('[name=nombre]').fill('Andrea Demo');
+      await form.locator('[name=correo]').fill('andrea@example.com');
+    };
+    await page.goto(`${baseUrl}pruebas/#/contacto/publicidad`);
+    await page.getByText(/Usa datos ficticios/).waitFor();
+    await page.waitForFunction(() => window.testWidget?.action === 'contacto');
+    await fillContact();
+    await form.locator('[name=telefono]').fill('912345678');
+    await form.locator('[name=mensaje]').fill('Mensaje ficticio de contacto.');
+    const send = form.locator('[type=submit]');
+    await send.click();
+    assert.equal(await form.locator('[name=telefono]').getAttribute('aria-invalid'), 'true');
+    await form.locator('[name=telefono]').fill('+56912345678');
+    await page.evaluate(() => window.testWidget['expired-callback']());
+    await send.click();
+    await status.getByText(/Completa la verificación/).waitFor();
+    assert.equal(submissions.length, 0);
+    await page.evaluate(() => window.testWidget['error-callback']('110200'));
+    await page.locator('#request-challenge-status').getByText(/dominio.*110200/).waitFor();
+    await page.getByRole('button', { name: 'Reintentar verificación' }).click();
+    await send.click();
+    assert.equal(await send.isDisabled(), true);
+    await form.evaluate(element => element.requestSubmit());
+    releaseContact();
+    await status.getByText('<b>Intenta nuevamente</b>', { exact: true }).waitFor();
+    assert.equal(await status.locator('b').count(), 0);
+    assert.equal(await form.locator('[name=nombre]').inputValue(), 'Andrea Demo');
+    assert.deepEqual(submissions, [{
+      tipo: 'contacto', nombre: 'Andrea Demo', correo: 'andrea@example.com',
+      telefono: '+56912345678', tipo_contacto: 'PARTNER', mensaje: 'Mensaje ficticio de contacto.',
+      turnstile_token: 'token-contacto',
+    }]);
+    assert.equal(await page.evaluate(() => window.widgetResets), 2);
+
+    await page.evaluate(() => { location.hash = '#/participa/obra'; });
+    await page.getByText(/No pudimos cargar los tipos/).waitFor();
+    assert.equal(await send.isDisabled(), true);
+    assert.equal(await form.locator('input[type=file]').count(), 0);
+    catalogAvailable = true;
+    await page.getByRole('button', { name: 'Reintentar carga' }).click();
+    await form.getByRole('option', { name: '<b>Primera opción</b>' }).waitFor({ state: 'attached' });
+    assert.deepEqual(await form.locator('[name=tipo_obra] option').evaluateAll(options => options.map(option => option.value)), ['', 'A', 'B']);
+    await page.waitForFunction(() => window.testWidget?.action === 'obra');
+    await fillContact();
+    await form.locator('[name=nombre_obra]').fill('Obra de prueba');
+    await form.locator('[name=tipo_obra]').selectOption('A');
+    await form.locator('[name=superficie_m2]').fill('0');
+    await form.locator('[name=ubicacion]').fill('Santiago');
+    await form.locator('[name=descripcion]').fill('Descripción ficticia de la obra.');
+    await send.click();
+    assert.equal(await form.locator('[name=superficie_m2]').getAttribute('aria-invalid'), 'true');
+    await form.locator('[name=superficie_m2]').fill('123.5');
+    await send.click();
+    await status.getByText(/Identificador: OB-100/).waitFor();
+    assert.equal(await form.locator('[name=nombre]').inputValue(), '');
+    assert.deepEqual(submissions[1], {
+      tipo: 'obra', nombre: 'Andrea Demo', correo: 'andrea@example.com', telefono: '',
+      nombre_obra: 'Obra de prueba', tipo_obra: 'A', superficie_m2: 123.5, ubicacion: 'Santiago',
+      descripcion: 'Descripción ficticia de la obra.', turnstile_token: 'token-obra',
+    });
+  });
+});
 
 test('el directorio filtra todos los perfiles antes de paginar', async () => {
   const profiles = Array.from({ length: 13 }, (_, index) => ({
@@ -250,7 +362,7 @@ test('las vistas extraídas conservan enlaces de LAB, agenda y membresías', asy
       'https://example.com/inscripcion');
     await page.goto(`${baseUrl}pruebas/#/membresias`);
     await page.getByRole('link', { name: 'Publicidad' }).click();
-    assert.equal(await page.locator('select[name=interes]').inputValue(), 'Ser Partner (patrocinio, publicidad u otro)');
+    assert.equal(await page.locator('select[name=tipo_contacto]').inputValue(), 'PARTNER');
   });
 });
 
@@ -436,7 +548,7 @@ test('carga el catálogo bajo demanda y comparte la consulta durante la navegaci
       await page.goto(site);
       await page.getByRole('heading', { name: /Un espacio para/ }).waitFor();
       await page.goto(`${site}#/contacto`);
-      await page.locator('#demo-form').waitFor();
+      await page.locator('#request-form').waitFor();
       assert.equal(requests, 0);
 
       await page.goto(`${site}#/perfil/perfil-prueba`);
