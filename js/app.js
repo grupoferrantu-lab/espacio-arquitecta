@@ -1,4 +1,4 @@
-/* Navegación por hash para alojamiento estático. Sin backend ni persistencia. */
+/* Navegación por hash para alojamiento estático. */
 import { podcastTopics } from '../data/podcast.js';
 import { normalizeAgendaRows } from './agenda.js?v=2';
 import * as participation from './participation.js';
@@ -6,8 +6,9 @@ import { mergeSheetRows } from './catalog.js';
 import { activeSection, needsCatalog, parseRoute } from './core/router.js';
 import { fetchAgendaRows, fetchArchitectRows } from './integrations/sheets.js?v=3';
 import { activity, agenda, initActivity, initAgenda, renderRelatedArchitects } from './features/agenda.js?v=4';
-import { directory, initFilters, profile } from './features/directory.js';
-import { formPage, initForm } from './features/forms.js';
+import { directory, initFilters, profile } from './features/directory.js?v=2';
+import { participationForm, initForm } from './features/forms.js?v=2';
+import { requestFormPage, initRequestForm } from './features/request-forms.js';
 import { community, home, initHeroVideo, memberships } from './features/institutional.js';
 import { encounterPublication, encounters, mentoring, services } from './features/lab.js';
 import { collectionPage, initCollectionFilters, publication, publicationSection } from './features/publications.js';
@@ -28,6 +29,7 @@ let events = [];
 let agendaLoadState = 'idle';
 let architectLoadState = 'idle';
 let displayedRoute;
+let disposeRequestForm;
 
 function render() {
   const route = parseRoute(location.hash);
@@ -99,17 +101,19 @@ function renderView(route) {
         break;
       case 'contacto':
         html = !id || id === 'publicidad' || id === 'membresia' || catalog.people.some(p => p.id === id)
-          ? formPage(page, id, catalog)
+          ? requestFormPage('contacto', id)
           : missing();
         break;
       case 'participa':
-        html = id === 'membresia' ? memberships() : formPage(page, id, catalog);
+        html = id === 'membresia' ? memberships() : id === 'obra' ? requestFormPage('obra') : participationForm();
         break;
       default:
         html = missing();
     }
   }
 
+  disposeRequestForm?.();
+  disposeRequestForm = undefined;
   main.innerHTML = html;
   nav.querySelector('.join-menu').open = false;
   nav.classList.remove('open');
@@ -141,6 +145,8 @@ function renderView(route) {
   });
   if (main.querySelector('#collection-filters')) initCollectionFilters(main, page, person, catalog);
   if (main.querySelector('#demo-form')) initForm(main);
+  const requestForm = main.querySelector('#request-form');
+  if (requestForm) disposeRequestForm = initRequestForm(requestForm);
   if (main.querySelector('#editorial-participation')) participation.mount(id);
 }
 

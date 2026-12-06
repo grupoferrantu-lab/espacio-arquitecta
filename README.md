@@ -23,7 +23,7 @@ Para validar el sitio, ejecuta `npm ci`, `npx playwright install chromium` y `np
 - `navegacion.mmd`: fuente del diagrama Mermaid para reutilizar.
 
 ## Funcionalidades implementadas
-Navegación mediante rutas hash compatibles con HTTP/HTTPS y hosting estático; enlaces directos y volver/avanzar del navegador; menú móvil con estado expandido; búsqueda sin distinción de tildes o mayúsculas; filtros combinables de ciudad y especialidad; contador y estado vacío; restablecimiento de filtros; fichas profesionales sencillas con presentación y contacto demostrativo; agenda y detalle de actividades; formularios con errores por campo, foco en el primer error y confirmación explícita de demostración; estados hover, foco y sección activa.
+Navegación mediante rutas hash compatibles con HTTP/HTTPS y hosting estático; enlaces directos y volver/avanzar del navegador; menú móvil con estado expandido; búsqueda sin distinción de tildes o mayúsculas; filtros combinables de ciudad y especialidad; contador y estado vacío; restablecimiento de filtros; fichas profesionales sencillas con presentación y contacto con el equipo; agenda y detalle de actividades; formularios con errores por campo, foco en el primer error y confirmación de registro; estados hover, foco y sección activa.
 
 Las obras de Google Sheets se abren en `#/publicacion/identificador`. El episodio de Podcast enlaza a Spotify. Los artículos de Encuentros se abren desde ESPACIOaRQUITECTA LAB.
 
@@ -34,14 +34,14 @@ En el artículo de Encuentros, se puede activar o retirar «Me gusta» mediante 
 Las reacciones y comentarios se mantienen por publicación en memoria durante la navegación en la misma pestaña. La tarjeta de Encuentros refleja los totales al volver al listado. **Al recargar o cerrar la pestaña se pierde la participación de prueba y se restablecen los datos ficticios iniciales.** Un aviso junto a los controles explica que no se envía nada a un servidor. No se incorporan respuestas anidadas, valoraciones negativas ni notificaciones.
 
 ## Simulaciones y protección de datos
-Los formularios de Ser parte, contacto e inscripción **solo son recorridos demostrativos**. Se validan en memoria y se limpian al terminar la prueba. Las reacciones y comentarios editoriales también son demostrativos y se conservan únicamente en memoria hasta recargar la pestaña. No existe envío de red ni recepción por la organización; los avisos y confirmaciones lo indican expresamente. No uses datos personales reales. No hay autenticación, pagos, gestión real de membresías, analítica, cookies ni almacenamiento persistente local o remoto. Los perfiles y las obras se cargan desde Google Sheets. Las actividades de Agenda siguen siendo ilustrativas.
+Contacto y Enviar obra registran solicitudes en el Gestor de Solicitudes, independiente del Gestor de Contenidos. Los formularios validan los campos y requieren Turnstile. Enviar obra obtiene los tipos desde el catálogo del gestor. En /pruebas/ se deben ingresar datos ficticios porque las solicitudes se almacenan. La postulación al directorio y la participación editorial siguen siendo demostrativas.
 
 ## Posibilidades futuras por validar (no requisitos aprobados)
 - Registro de miembros, tipos de membresía y eventual modelo de financiamiento.
 - Administración de perfiles y aprobación de solicitudes de incorporación.
 - Mentorías e inscripción a actividades.
 - Publicación real de contenidos; comentarios y reacciones con moderación y persistencia. Lo implementado ahora es solo una demostración local.
-- Registro de solicitudes de contacto y métricas de participación.
+- Métricas de participación.
 - Alianzas comerciales.
 
 Antes de implementar: acordar prioridades, roles administrativos, criterios de acceso, procesos de aprobación, moderación, consentimiento, retención de datos, contenidos y responsables. No se ha construido un backend para estas posibilidades. WordPress es una alternativa a evaluar para el sitio definitivo; no es una decisión aprobada.
@@ -60,7 +60,7 @@ Idioma español, etiquetas semánticas, enlace para saltar al contenido, foco vi
 Indica la sección, el cambio esperado y, si corresponde, facilita logo, paleta, imágenes o textos autorizados. Por ejemplo: «Cambia el texto de inicio» o «Ajusta la presentación de las publicaciones». El alcance actual está descrito en este README y en el mapa de navegación; las propuestas futuras siguen pendientes de validación y no son requisitos aprobados.
 
 ## Paleta visual y contacto de Comunidad
-Fondo principal blanco (#FFFFFF), azul principal #2B73C7, celeste #8DC6FF, superficies #E6EEF5, gris #8B98A5 y texto #1B2631. Los botones principales usan azul con texto blanco; los estados secundarios y monogramas utilizan celeste. Las imágenes y el video muestran sus colores originales, sin filtros de escala de grises. Comunidad conserva «Contáctanos» y su contacto general demostrativo sin envío de información.
+Fondo principal blanco (#FFFFFF), azul principal #2B73C7, celeste #8DC6FF, superficies #E6EEF5, gris #8B98A5 y texto #1B2631. Los botones principales usan azul con texto blanco; los estados secundarios y monogramas utilizan celeste. Las imágenes y el video muestran sus colores originales, sin filtros de escala de grises. Comunidad conserva «Contáctanos» y su acceso al formulario de contacto general.
 
 Los logos de las redes se encuentran como SVG locales en `assets/redes/`. Los destinos son los enlaces indicados por la clienta.
 

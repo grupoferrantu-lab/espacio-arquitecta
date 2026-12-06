@@ -31,6 +31,8 @@ flowchart TD
 | Enviar obra y membresías | `#/participa/obra`, `#/membresias` |
 | Contacto | `#/contacto`, `#/contacto/:id`, `#/contacto/membresia`, `#/contacto/publicidad` |
 
+Contacto y Enviar obra registran solicitudes en el Gestor de Solicitudes tras verificar Cloudflare Turnstile. El contacto iniciado desde un perfil llega al equipo de Espacio Arquitecta. Membresía y Publicidad preseleccionan su motivo. Enviar obra carga los tipos desde el gestor y el equipo solicita las fotografías después de recibir el envío. En `/pruebas/` se deben usar datos ficticios porque las solicitudes se almacenan. La postulación al directorio y la participación editorial conservan su alcance demostrativo.
+
 El directorio muestra hasta seis perfiles por página. La búsqueda por nombre, ciudad o especialidad y los filtros de ciudad y especialidad se aplican a todo el directorio. Al cambiar o limpiar los filtros, el listado vuelve a la primera página.
 
 Agenda consulta la lista completa de Apps Script con `?tipo=agenda` al abrirla por primera vez y reutiliza los datos durante la navegación. Abre en Próximas actividades, incluidas las que están en curso, en orden de inicio. Realizadas se ordena de la más reciente a la más antigua. Todas incluye también las canceladas y postergadas. Cada vista pagina sus resultados de seis en seis.
