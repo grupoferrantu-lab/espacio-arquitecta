@@ -12,7 +12,7 @@ import { requestFormPage, initRequestForm } from './features/request-forms.js';
 import { community, home, initHeroVideo, memberships } from './features/institutional.js';
 import { encounterPublication, encounters, mentoring, services } from './features/lab.js';
 import { collectionPage, initCollectionFilters, publication, publicationSection } from './features/publications.js?v=2';
-import { initPodcastFilters, podcastEpisode, podcastList, renderProfileEpisodes } from './features/podcast.js';
+import { initPodcastFilters, initPodcastImageFallbacks, podcastEpisode, podcastList, renderProfileEpisodes } from './features/podcast.js?v=2';
 import { heading, missing, shell } from './ui/templates.js';
 
 const main = document.querySelector('main'),
@@ -240,4 +240,5 @@ async function loadPodcast() {
 }
 
 window.addEventListener('hashchange', render);
+initPodcastImageFallbacks(main);
 render();

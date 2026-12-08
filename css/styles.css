@@ -668,9 +668,10 @@ nav a[aria-current=page],
 }
 
 
-.podcast-results .card img {
+.podcast-results .card .podcast-episode-image {
   height: auto;
   aspect-ratio: 4 / 3;
+  object-fit: contain;
 }
 
 @media (min-width: 721px) {
