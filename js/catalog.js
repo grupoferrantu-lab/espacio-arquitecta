@@ -1,4 +1,5 @@
 const validId = /^[a-zA-Z0-9_-]+$/;
+export const isCatalogId = value => typeof value === 'string' && validId.test(value);
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 // Existing templates interpolate these fields directly into HTML.
@@ -20,10 +21,10 @@ export function driveImageUrl(url) {
   return thumbnail.href;
 }
 
-function publicImage(value) {
+export function publicImage(value) {
   try {
     const url = new URL(value);
-    if (url.protocol !== 'https:') return '';
+    if (url.protocol !== 'https:' || url.username || url.password) return '';
     return safe(driveImageUrl(url));
   } catch {
     return '';
@@ -33,7 +34,7 @@ function publicImage(value) {
 export function mergeSheetRows({ people, publications }, rows) {
   const ids = new Set(people.map(person => person.id));
   for (const row of rows) {
-    if (!row || typeof row.id !== 'string' || !validId.test(row.id) || ids.has(row.id)
+    if (!isCatalogId(row?.id) || ids.has(row.id)
       || typeof row.name !== 'string' || !row.name.trim()) continue;
 
     const career = Array.isArray(row.career)
@@ -54,7 +55,7 @@ export function mergeSheetRows({ people, publications }, rows) {
     });
 
     for (const rowWork of Array.isArray(row.works) ? row.works : []) {
-      if (!rowWork || typeof rowWork.id !== 'string' || !validId.test(rowWork.id) || !rowWork.title) continue;
+      if (!isCatalogId(rowWork?.id) || !rowWork.title) continue;
       const id = 'sheet-work-' + rowWork.id;
       let work = publications.find(publication => publication.id === id);
       if (!work) {
