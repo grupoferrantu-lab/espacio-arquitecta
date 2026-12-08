@@ -6,7 +6,9 @@ El diagrama muestra los accesos del sitio. Las rutas usan el fragmento de la URL
 flowchart TD
     MENU["Menú principal"] --> I["Inicio"] & C["Quienes somos"] & D["Arquitectas y Obras"] & V["Podcast"] & L["ESPACIOaRQUITECTA LAB"] & S["Ser parte"]
     I --> V & P["Sus Obras"] & C
+    I -->|Ellas| D
     D --> PF["Ficha profesional"] & S
+    D -->|Formulario de contacto| CT
     PF --> W["Obras de la arquitecta"] & CP["Contacto profesional"]
     P & W --> PUB["Detalle de obra"]
     V --> SP["Spotify"] & CT["Contacto general"]

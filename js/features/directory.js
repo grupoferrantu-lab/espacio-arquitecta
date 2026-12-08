@@ -15,7 +15,7 @@ export function directory(people){return shell(heading('Arquitectas|Oficios y Ob
         <p><strong>Cómo explorar</strong> Busca por perfil o por obra, y filtra por región, especialidad, tipo de proyecto o etapa profesional.</p>
         <p><strong>Qué muestra cada perfil</strong> Nombre y trayectoria · especialidad · región · obras destacadas con fotos y una breve descripción · enlaces a su sitio y redes · si está disponible para colaborar o mentorar.</p>
         <p><strong>Qué muestra cada obra</strong> Nombre, ubicación y año · arquitecta o equipo · desafío que resolvió · qué la hace distinta.</p>
-        <p><strong>Convocatoria</strong> ¿Eres arquitecta y quieres aparecer? Hay un lugar para quien empieza, para quien consolida y para quien se está reinventando. ${link('participa', 'Formulario de postulación')}</p>
+        <p><strong>Convocatoria</strong> Tu y tus proyectos pueden aparecer aquí. ${link('contacto', 'Formulario de contacto')}</p>
       </div>
       <img src="assets/collage-arquitectas.png" alt="Collage de entrevistas y publicaciones de ESPACIOaRQUITECTA" width="776" height="782">
     </div>

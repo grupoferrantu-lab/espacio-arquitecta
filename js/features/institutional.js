@@ -1,7 +1,11 @@
 import { membershipCards } from '../../data/memberships.js';
 import { heading, link, shell } from '../ui/templates.js';
 
-export function home(){return `<section class="hero"><div class="hero-copy"><p class="eyebrow">Arquitectura · Comunidad · Conexiones</p><h1>Un espacio para<br><em>construir juntas.</em></h1><p class="lead">Conectamos miradas, compartimos experiencias y damos lugar a nuevas posibilidades en la arquitectura.</p><div class="actions">${link('voces','Sus Voces','button secondary')}${link('proyectos','Sus Obras','button secondary')}</div><p class="micro">Una comunidad por imaginar. Una maqueta para explorar.</p></div><div class="hero-art"><img src="assets/patio.svg" alt="Ilustración arquitectónica de un patio con arcos, vegetación y luz cálida" width="800" height="800"><video class="hero-video" src="assets/video_inicio.mp4" poster="assets/patio.svg" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video><div class="art-caption">${link('comunidad','DESCUBRE EL ESPACIO')}</div></div></section><div class="strip"><span>Miradas diversas</span><span>Conocimiento compartido</span><span>Conexiones que crecen</span></div>`;}
+export function home() { return `<section class="hero"><div class="hero-copy">
+  <p class="eyebrow">Arquitectura · Comunidad · Conexiones</p>
+  <h1>Un espacio para<br><em>construir juntas.</em></h1>
+  <p class="lead">Somos una comunidad de mujeres vinculadas al mundo de la arquitectura que desde distintas miradas y oficios, desde este espacio queremos reunirnos, aprender y conectar.</p><div class="actions">${link('voces', 'Sus Voces', 'button secondary')}${link('proyectos', 'Sus Obras', 'button secondary')}${link('directorio', 'Ellas', 'button secondary')}</div>
+</div><div class="hero-art"><img src="assets/patio.svg" alt="Ilustración arquitectónica de un patio con arcos, vegetación y luz cálida" width="800" height="800"><video class="hero-video" src="assets/video_inicio.mp4" poster="assets/patio.svg" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video><div class="art-caption">${link('comunidad', 'DESCUBRE EL ESPACIO')}</div></div></section><div class="strip"><span>Miradas diversas</span><span>Conocimiento compartido</span><span>Conexiones que crecen</span></div>`; }
 
 export function community() {
   return shell(heading('ESPACIOaRQUITECTA', 'Quienes somos') + `
@@ -12,8 +16,6 @@ export function community() {
       <p>Creemos que los liderazgos de mujeres en arquitectura y construcción conectan: escuchan a los habitantes y a los contextos, cuidan la naturaleza, integran las sensibilidades culturales a las normativas y respetan la diversidad de comunidades y ciudades.</p>
       <h2>Nuestro propósito</h2>
       <p>Una plataforma de colaboración, aprendizaje, encuentro y visibilización. La forma de la solución todavía está abierta, y la construimos con la comunidad.</p>
-      <h2>Quién la impulsa</h2>
-      <p>Ana María Torres, arquitecta, fundadora de ESPACIOaRQUITECTA. Experta en edificación pública y proyectos complejos. Mentora y coach, disfruta inspirando y compartiendo experiencia y recetas concretas para alcanzar metas.</p>
     </div>
     <section class="founders" aria-labelledby="founders-title">
       <h2 id="founders-title">Equipo de ESPACIOaRQUITECTA LAB</h2>

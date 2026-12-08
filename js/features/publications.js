@@ -25,7 +25,7 @@ export function collectionPage(page, person, { people, podcastTopics, publicatio
   const title = person ? 'Obras de ' + person.name : isPodcast ? 'Sus Voces' : 'Sus Proyectos';
   const description = isPodcast
     ? 'ESPACIOaRQUITECTA: diseñando y creando con la voz de mujeres en la arquitectura'
-    : person ? '' : 'Publicaciones sobre proyectos. Explora por arquitecta y tema.';
+    : person ? '' : 'Muestra tu obra, conéctate con quienes la hacen posible y aprende a llegar a tu meta';
   const topics = isPodcast ? [...podcastTopics, ...isidoraEpisode.podcastTopics] : [...new Set(collectionItems(page, publications).flatMap(work => work.themes))];
   const podcastDetails = isPodcast
     ? `<div class="podcast-intro">
