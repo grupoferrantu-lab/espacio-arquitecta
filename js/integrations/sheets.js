@@ -24,3 +24,7 @@ export async function fetchArchitectRows() {
 export async function fetchAgendaRows() {
   return requireRows(await fetchSheetData(endpoint + '?tipo=agenda'));
 }
+
+export async function fetchPodcastRows() {
+  return requireRows(await fetchSheetData(endpoint + '?tipo=podcasts'));
+}

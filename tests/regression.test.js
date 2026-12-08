@@ -86,7 +86,9 @@ async function withPage(viewport, check, sheetsResponse = { json: sheetRows }) {
   });
   try {
     await mockTurnstile(page);
-    await page.route('https://script.google.com/**', route => route.fulfill(sheetsResponse));
+    await page.route('https://script.google.com/**', route => route.fulfill(
+      new URL(route.request().url()).searchParams.get('tipo') === 'podcasts' ? { json: [] } : sheetsResponse,
+    ));
     await page.route('**/*.mp4', route => route.abort());
     await check(page);
     assert.deepEqual(errors, []);
@@ -513,7 +515,7 @@ test('Agenda muestra carga, permite reintentar y distingue una lista vacía', as
   });
 });
 
-test('Obras y Podcast excluyen las publicaciones de maqueta', async () => {
+test('Obras excluye las publicaciones de maqueta', async () => {
   await withPage({ width: 1366, height: 900 }, async page => {
     await page.goto(`${baseUrl}pruebas/#/proyectos`);
     const works = page.locator('#collection-results a');
@@ -521,14 +523,129 @@ test('Obras y Podcast excluyen las publicaciones de maqueta', async () => {
     assert.equal(await works.count(), 1);
     assert.deepEqual(await page.locator('#topic option').allTextContents(), ['Todos los temas', 'Proyectos']);
 
-    await page.goto(`${baseUrl}pruebas/#/voces`);
-    const episodes = page.locator('#collection-results a');
-    await episodes.getByRole('heading', { name: 'Luz y Arquitectura' }).waitFor();
-    assert.equal(await episodes.count(), 1);
-    assert.match(await episodes.getAttribute('href'), /^https:\/\/open\.spotify\.com\/episode\//);
-
     await page.goto(`${baseUrl}pruebas/#/publicacion/escuchar-territorio`);
     await page.getByRole('heading', { name: 'Volvamos a encontrarnos.' }).waitFor();
+  });
+});
+
+test('Podcast filtra, pagina y enlaza episodios y perfiles con los datos oficiales', async () => {
+  await withPage({ width: 390, height: 844 }, async page => {
+    const site = `${baseUrl}pruebas/`;
+    const participant = { id: 'perfil-prueba', name: 'Ángela Prueba', rol: 'Entrevistadora', photo: 'javascript:alert(1)' };
+    const episode = {
+      id: 'POD-uno', titulo: 'Arquitectura & ciudad', fecha_publicacion: '2025-02-20', temporada: '2',
+      episodio: '3', duracion: '00:23:44', categorias: 'Urbanismo; Ciudad; Urbanismo', destacado: true,
+      descripcion: '<p>Una &amp; dos voces.</p><script>alert(1)</script><p>&lt;img id="injected"&gt;</p>',
+      arquitectas_ids: [participant.id, participant.id, '../mal'], arquitectas: [participant, participant],
+      imagen_url: 'https://example.test/portada.jpg',
+      audio_url: 'https://example.test/audio.mp3', youtube_url: 'javascript:alert(1)',
+      spotify_url: 'https://podcasters.spotify.com/pod/show/test/episodes/uno?x=1&y=2',
+    };
+    const extra = Array.from({ length: 6 }, (_, index) => ({
+      id: 'POD-' + index, titulo: 'Episodio adicional ' + index, fecha_publicacion: '2024-01-0' + (index + 1),
+    }));
+    let podcastRequests = 0;
+    let directoryRequests = 0;
+    let audioRequests = 0;
+    await page.route('https://example.test/**', route => {
+      if (route.request().url().endsWith('.mp3')) audioRequests++;
+      return route.abort();
+    });
+    await page.route(url => url.searchParams.get('tipo') === 'podcasts', route => {
+      podcastRequests++;
+      return route.fulfill({ json: [extra[0], episode, episode, ...extra.slice(1), { id: 'a/b', titulo: 'Inválido' }] });
+    });
+    await page.route(url => url.hostname === 'script.google.com' && !url.search, route => {
+      directoryRequests++;
+      return route.fulfill({ json: sheetRows });
+    });
+
+    await page.goto(site + '#/voces');
+    await page.getByText('7 de 7 episodios').waitFor();
+    const cards = page.locator('#podcast-results .card');
+    assert.equal(await cards.count(), 6);
+    assert.equal(await cards.first().locator('h3').textContent(), episode.titulo);
+    await cards.first().getByText('Destacado').waitFor();
+    assert.equal(directoryRequests, 0);
+    assert.equal(audioRequests, 0);
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.getByText('Página 2 de 2').waitFor();
+    assert.equal(await cards.count(), 1);
+
+    const architect = page.getByLabel('Arquitecta', { exact: true });
+    const topic = page.getByLabel('Temática', { exact: true });
+    await architect.selectOption(':unassigned');
+    await page.getByText('6 de 7 episodios').waitFor();
+    await cards.first().click();
+    await page.getByRole('heading', { name: 'Episodio adicional 5', level: 1 }).waitFor();
+    assert.equal(await page.locator('main audio, main img, main a[target="_blank"], .podcast-participants').count(), 0);
+    await page.getByRole('link', { name: 'Sus Voces' }).click();
+    await topic.selectOption('Urbanismo');
+    await page.getByText('1 de 7 episodios').waitFor();
+    await architect.selectOption(':unassigned');
+    await page.getByText('No encontramos episodios con estos filtros.').waitFor();
+    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    await page.getByText('7 de 7 episodios').waitFor();
+    await architect.selectOption(participant.id);
+    await page.getByText('1 de 7 episodios').waitFor();
+    await cards.first().click();
+    await page.waitForURL('**/#/voces/POD-uno');
+    await page.reload();
+    await page.getByRole('heading', { name: episode.titulo }).waitFor();
+    await page.getByText('Temporada 2', { exact: false }).waitFor();
+    await page.getByText('Una & dos voces.', { exact: false }).waitFor();
+    await page.getByText('<img id="injected">', { exact: false }).waitFor();
+    assert.equal(await page.locator('#injected, main script, .podcast-participants img').count(), 0);
+    assert.equal(await page.getByRole('link', { name: /YouTube/ }).count(), 0);
+    assert.equal(await page.locator('audio').getAttribute('preload'), 'none');
+    assert.equal(await page.locator('audio').getAttribute('autoplay'), null);
+    assert.equal(await page.getByRole('link', { name: /Abrir en Spotify/ }).getAttribute('href'), episode.spotify_url);
+    await page.getByText(participant.rol, { exact: true }).waitFor();
+    const profileLinks = page.locator('.podcast-participants').getByRole('link', { name: participant.name });
+    assert.equal(await profileLinks.count(), 1);
+    await profileLinks.click();
+    await page.waitForURL('**/#/perfil/perfil-prueba');
+    await page.getByRole('heading', { name: 'Participaciones en el podcast' }).waitFor();
+    await page.reload();
+    await page.getByRole('heading', { name: 'Participaciones en el podcast' }).waitFor();
+    await page.locator('#profile-podcast').getByRole('link', { name: episode.titulo }).click();
+    await page.waitForURL('**/#/voces/POD-uno');
+    assert.equal(directoryRequests, 2);
+    assert.equal(podcastRequests, 3);
+    assert.equal(audioRequests, 0);
+  });
+});
+
+test('un fallo de podcasts permite usar el perfil y reintentar hasta obtener una lista vacía', async () => {
+  await withPage({ width: 1366, height: 900 }, async page => {
+    let requests = 0;
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route(url => url.searchParams.get('tipo') === 'podcasts', async route => {
+      if (++requests === 1) {
+        await pending;
+        await route.fulfill({ status: 503 });
+      } else {
+        await route.fulfill({ json: [] });
+      }
+    });
+    try {
+      await page.goto(baseUrl + '#/voces');
+      await page.getByText('Cargando episodios…').waitFor();
+      await page.goto(baseUrl + '#/perfil/perfil-prueba');
+      await page.getByRole('heading', { name: 'Ángela Prueba' }).waitFor();
+      await page.goto(baseUrl + '#/voces');
+      release();
+      await page.getByRole('alert').filter({ hasText: 'No fue posible cargar el podcast' }).waitFor();
+      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await page.getByText('Todavía no hay episodios publicados.').waitFor();
+      await page.goto(baseUrl + '#/perfil/perfil-prueba');
+      await page.getByRole('heading', { name: 'Ángela Prueba' }).waitFor();
+      assert.equal(await page.locator('#profile-podcast').isVisible(), false);
+      assert.equal(requests, 2);
+    } finally {
+      release();
+    }
   });
 });
 
@@ -539,6 +656,7 @@ test('carga el catálogo bajo demanda y comparte la consulta durante la navegaci
     let release;
     const pending = new Promise(resolve => { release = resolve; });
     await page.route('https://script.google.com/**', async route => {
+      if (new URL(route.request().url()).searchParams.get('tipo') === 'podcasts') return route.fulfill({ json: [] });
       requests++;
       await pending;
       await route.fulfill({ json: sheetRows });

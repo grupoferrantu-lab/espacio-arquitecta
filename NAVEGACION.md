@@ -11,7 +11,9 @@ flowchart TD
     D -->|Formulario de contacto| CT
     PF --> W["Obras de la arquitecta"] & CP["Contacto profesional"]
     P & W --> PUB["Detalle de obra"]
-    V --> SP["Spotify"] & CT["Contacto general"]
+    V --> EP["Detalle de episodio"] & SP["Spotify"] & CT["Contacto general"]
+    EP -->|Arquitectas participantes| PF
+    PF -->|Participaciones en el podcast| EP
     L --> A["Agenda"] & M["Mentorías"] & E["Encuentros"]
     A --> AC["Detalle de actividad"] --> IN["Inscripción"]
     E --> ART["Artículo de Encuentros"]
@@ -26,7 +28,7 @@ flowchart TD
 | Portada y comunidad | `#/inicio`, `#/comunidad` |
 | Directorio y perfil | `#/directorio`, `#/perfil/:id` |
 | Obras | `#/proyectos`, `#/proyectos/:id` para las obras de una arquitecta |
-| Podcast | `#/voces` |
+| Podcast | `#/voces`, `#/voces/:id` para el detalle de episodio |
 | Detalles de obras | `#/publicacion/:id` |
 | LAB, mentorías y artículos de Encuentros | `#/servicios`, `#/servicios/mentoria`, `#/servicios/encuentros`, `#/encuentros/:id` |
 | Agenda e inscripción | `#/agenda`, `#/actividad/:id`. `#/inscripcion/:id` también abre el detalle. |

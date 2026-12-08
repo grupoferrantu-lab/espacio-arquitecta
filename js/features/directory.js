@@ -42,7 +42,8 @@ export function profile(id, people) {
           <h2>${title}</h2>
           <ul>${items.map(item => `<li>${item}</li>`).join('')}</ul>
         </section>`).join('')}
-      </div>`);
+      </div>
+      <section class="prose" id="profile-podcast" hidden></section>`);
   }
   return shell(crumb('directorio', 'Directorio') + `
     <div class="profile-head"><div><p class="eyebrow">Arquitecta / Perfil ficticio</p>

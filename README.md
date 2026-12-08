@@ -66,4 +66,8 @@ Los logos de las redes se encuentran como SVG locales en `assets/redes/`. Los de
 
 ## Listados desde Inicio
 
-«Sus Voces» (`#/voces`) lista los podcasts y «Sus Proyectos» (`#/proyectos`) las publicaciones de temática Proyectos. Ambos permiten filtrar por arquitecta y tema, combinarlos y restablecerlos. `architectIds` vincula publicaciones con los identificadores de profesionales; la ausencia de vínculo aparece como «Sin arquitecta asignada». El listado del podcast incluye un enlace a Spotify y un guion demostrativo. El enlace «DESCUBRE EL ESPACIO» sobre el video lleva a Comunidad.
+«Sus Proyectos» (`#/proyectos`) reúne las publicaciones de temática Proyectos y permite filtrarlas por arquitecta y tema. El enlace «DESCUBRE EL ESPACIO» sobre el video de portada lleva a Comunidad.
+
+«Sus Voces» (`#/voces`) carga los episodios publicados del Gestor de Contenidos mediante `tipo=podcasts`. El listado ordena por fecha de publicación, muestra seis episodios por página y permite combinar y limpiar los filtros por arquitecta y temática. Cada detalle (`#/voces/:id`) enlaza a los perfiles de las participantes que devuelve la API. Los perfiles muestran «Participaciones en el podcast» cuando tienen episodios asociados.
+
+Para revisar el recorrido con Live Server desde la raíz, abre «Sus Voces», aplica y limpia los filtros, y entra al detalle de un episodio. Desde «Arquitectas participantes», abre un perfil y vuelve al episodio mediante «Participaciones en el podcast». Recarga el detalle para comprobar el enlace directo. Los controles de audio, Spotify y YouTube aparecen según los datos publicados. Las pruebas automatizadas simulan episodios adicionales para comprobar paginación, campos vacíos y fallos de la API.
