@@ -21,15 +21,17 @@ export function driveImageUrl(url) {
   return thumbnail.href;
 }
 
-export function publicImage(value) {
+export function publicImageUrl(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password) return '';
-    return safe(driveImageUrl(url));
+    return driveImageUrl(url);
   } catch {
     return '';
   }
 }
+
+export const publicImage = value => safe(publicImageUrl(value));
 
 export function mergeSheetRows({ people, publications }, rows) {
   const ids = new Set(people.map(person => person.id));

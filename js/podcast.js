@@ -1,4 +1,4 @@
-import { isCatalogId, publicImage } from './catalog.js';
+import { isCatalogId, publicImageUrl } from './catalog.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 
@@ -36,7 +36,7 @@ export function normalizePodcastRows(rows) {
     for (const person of Array.isArray(row.arquitectas) ? row.arquitectas : []) {
       if (!isCatalogId(person?.id) || participants.has(person.id)) continue;
       participants.set(person.id, {
-        id: person.id, name: text(person.name), photo: publicImage(person.photo), role: text(person.rol),
+        id: person.id, name: text(person.name), photo: publicImageUrl(person.photo), role: text(person.rol),
       });
     }
     const relatedIds = Array.isArray(row.arquitectas_ids) ? row.arquitectas_ids.filter(isCatalogId) : [];
@@ -51,7 +51,7 @@ export function normalizePodcastRows(rows) {
       number: text(row.episodio),
       duration: text(row.duracion),
       categories: [...new Set(categories.map(text).filter(Boolean))],
-      image: publicImage(row.imagen_url),
+      image: publicImageUrl(row.imagen_url),
       spotify: externalUrl(row.spotify_url),
       youtube: externalUrl(row.youtube_url),
       audio: externalUrl(row.audio_url),

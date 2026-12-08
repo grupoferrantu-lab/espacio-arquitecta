@@ -578,7 +578,8 @@ test('Podcast filtra, pagina y enlaza episodios y perfiles con los datos oficial
     await page.getByText('6 de 7 episodios').waitFor();
     await cards.first().click();
     await page.getByRole('heading', { name: 'Episodio adicional 5', level: 1 }).waitFor();
-    assert.equal(await page.locator('main audio, main img, main a[target="_blank"], .podcast-participants').count(), 0);
+    assert.equal(await page.locator('main audio, main a[target="_blank"], .podcast-participants').count(), 0);
+    await page.getByAltText('Logotipo de ESPACIOaRQUITECTA').and(page.locator('main img')).waitFor();
     await page.getByRole('link', { name: 'Sus Voces' }).click();
     await topic.selectOption('Urbanismo');
     await page.getByText('1 de 7 episodios').waitFor();
@@ -613,6 +614,76 @@ test('Podcast filtra, pagina y enlaza episodios y perfiles con los datos oficial
     assert.equal(directoryRequests, 2);
     assert.equal(podcastRequests, 3);
     assert.equal(audioRequests, 0);
+  });
+});
+
+test('Podcast prioriza retratos de invitadas y pasa a RSS o al logotipo si fallan', async () => {
+  await withPage({ width: 390, height: 844 }, async page => {
+    const rss = 'https://example.test/episodio.svg';
+    const broken = 'https://example.test/rota.svg';
+    const drive = 'https://drive.google.com/file/d/invitada_1/view?resourcekey=llave';
+    const logo = 'assets/logo-cuadros.jpeg';
+    const host = { id: 'host', name: 'Anfitriona', rol: 'Entrevistadora', photo: 'https://example.test/host.svg' };
+    const first = { id: 'guest1', name: 'Primera invitada', rol: 'Invitada', photo: drive };
+    const second = { id: 'guest2', name: 'Segunda invitada', rol: 'Invitada', photo: 'https://example.test/segunda.svg' };
+    const cases = [
+      { id: 'retrato', arquitectas: [host, first, second], imagen_url: rss,
+        src: 'https://drive.google.com/thumbnail?id=invitada_1&sz=w1000&resourcekey=llave', alt: 'Retrato de Primera invitada' },
+      { id: 'otra-invitada', arquitectas: [{ ...first, photo: broken }, second], imagen_url: rss,
+        src: second.photo, alt: 'Retrato de Segunda invitada' },
+      { id: 'rss', arquitectas: [{ ...first, photo: broken }], imagen_url: rss,
+        src: rss, alt: 'Imagen del episodio «rss»' },
+      { id: 'logo', arquitectas: [{ ...first, photo: 'javascript:alert(1)' }, host], imagen_url: broken,
+        src: logo, alt: 'Logotipo de ESPACIOaRQUITECTA' },
+      { id: 'sin-imagen', arquitectas: [], src: logo, alt: 'Logotipo de ESPACIOaRQUITECTA' },
+    ];
+    const imageResponse = { contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20"/></svg>' };
+    await page.route('https://drive.google.com/thumbnail**', route => route.fulfill(imageResponse));
+    await page.route('https://example.test/**', route => route.request().url() === broken
+      ? route.fulfill({ status: 404 })
+      : route.fulfill(imageResponse));
+    await page.route(url => url.searchParams.get('tipo') === 'podcasts', route => route.fulfill({
+      json: cases.map(({ id, arquitectas, imagen_url }) => ({ id, titulo: id, arquitectas, imagen_url })),
+    }));
+
+    async function assertImage(locator, expected) {
+      await locator.scrollIntoViewIfNeeded();
+      await page.waitForFunction(({ selector, src, alt }) => {
+        const image = document.querySelector(selector);
+        return image?.getAttribute('src') === src && image.alt === alt && image.complete && image.naturalWidth > 0;
+      }, expected);
+    }
+
+    await page.goto(baseUrl + '#/voces');
+    for (const { id, src, alt } of cases) {
+      const selector = `#podcast-results a[href="#/voces/${id}"] img`;
+      const image = page.locator(selector);
+      await assertImage(image, { selector, src, alt });
+      assert.equal(await image.evaluate(element => getComputedStyle(element).objectFit), 'contain');
+    }
+
+    for (const { id, src, alt, arquitectas } of cases) {
+      await page.goto(baseUrl + '#/voces/' + id);
+      await page.getByRole('heading', { name: id, level: 1, exact: true }).waitFor();
+      const selector = 'main .podcast-episode-image';
+      await assertImage(page.locator(selector), { selector, src, alt });
+      assert.equal(await page.locator('.podcast-participants li').count(), arquitectas.length);
+    }
+
+    let logoRequests = 0;
+    await page.route('**/assets/logo-cuadros.jpeg', route => {
+      logoRequests++;
+      return route.abort();
+    });
+    await page.goto(baseUrl + '#/voces/logo');
+    const finalImage = page.locator('main .podcast-episode-image');
+    await page.waitForFunction(() => {
+      const image = document.querySelector('main .podcast-episode-image');
+      return image?.complete && image.getAttribute('src') === 'assets/logo-cuadros.jpeg' && !image.naturalWidth;
+    });
+    assert.equal(await finalImage.getAttribute('data-podcast-fallbacks'), null);
+    assert.equal(logoRequests, 1);
   });
 });
 

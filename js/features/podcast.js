@@ -20,6 +20,36 @@ const podcastIntro = () => `<div class="podcast-intro">
 const dateFormat = new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: 'UTC' });
 const episodePath = episode => 'voces/' + episode.id;
 
+function episodeImage({ title, image, participants }, inList = false) {
+  const candidates = participants
+    .filter(person => person.photo && person.role.toLowerCase() === 'invitada')
+    .map(person => ({ src: person.photo, alt: person.name ? `Retrato de ${person.name}` : 'Retrato de una invitada' }));
+  if (image) candidates.push({ src: image, alt: `Imagen del episodio «${title}»` });
+  candidates.push({ src: 'assets/logo-cuadros.jpeg', alt: 'Logotipo de ESPACIOaRQUITECTA' });
+
+  const bySource = new Map();
+  for (const candidate of candidates) {
+    if (!bySource.has(candidate.src)) bySource.set(candidate.src, candidate);
+  }
+  const [first, ...fallbacks] = bySource.values();
+  return `<img class="podcast-episode-image" src="${escapeHtml(first.src)}" alt="${escapeHtml(first.alt)}"
+    data-podcast-fallbacks="${escapeHtml(JSON.stringify(fallbacks))}" referrerpolicy="no-referrer"
+    ${inList ? 'loading="lazy" width="600" height="450"' : ''}>`;
+}
+
+export function initPodcastImageFallbacks(root) {
+  root.addEventListener('error', event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.hasAttribute('data-podcast-fallbacks')) return;
+    const [next, ...remaining] = JSON.parse(image.dataset.podcastFallbacks);
+    if (!remaining.length) delete image.dataset.podcastFallbacks;
+    else image.dataset.podcastFallbacks = JSON.stringify(remaining);
+    if (!next) return;
+    image.alt = next.alt;
+    image.src = next.src;
+  }, true);
+}
+
 function metadata(episode) {
   const date = episode.date
     ? `<time datetime="${episode.date}">${dateFormat.format(new Date(episode.date))}</time>`
@@ -28,13 +58,13 @@ function metadata(episode) {
 }
 
 function episodeCard(episode) {
-  const { title, image, featured, participants, guests } = episode;
+  const { title, featured, participants, guests } = episode;
   const names = participants.map(person => person.name).filter(Boolean).join(', ') || guests;
   const description = Array.from(episode.description.replace(/\s+/g, ' '));
   const summary = description.length > 220 ? description.slice(0, 220).join('').trimEnd() + '…' : description.join('');
   const details = metadata(episode);
   return `<article><a class="card" href="#/${episodePath(episode)}">
-    ${image ? `<img src="${image}" alt="" loading="lazy" width="600" height="450">` : ''}
+    ${episodeImage(episode, true)}
     ${featured ? '<span class="tag">Destacado</span>' : ''}
     <h3>${escapeHtml(title)}</h3>
     ${summary ? `<p>${escapeHtml(summary)}</p>` : ''}
@@ -114,13 +144,13 @@ export function podcastEpisode(id, episodes, state) {
   if (state !== 'ready') return shell(breadcrumb + heading('Podcast', 'Episodio') + podcastState(state));
   const episode = episodes.find(item => item.id === id);
   if (!episode) return missing();
-  const { title, description, season, number, categories, image, audio, spotify, youtube, featured, guests } = episode;
+  const { title, description, season, number, categories, audio, spotify, youtube, featured, guests } = episode;
   const details = [season && 'Temporada ' + escapeHtml(season), number && 'Episodio ' + escapeHtml(number), metadata(episode)].filter(Boolean);
   const participants = new Map(episode.participants.map(person => [person.id, person]));
   return shell(breadcrumb + heading('Podcast', escapeHtml(title)) + `
     ${featured ? '<span class="tag">Destacado</span>' : ''}
     ${details.length ? `<p>${details.join(' · ')}</p>` : ''}
-    ${image ? `<img class="podcast-episode-image" src="${image}" alt="">` : ''}
+    ${episodeImage(episode)}
     ${description ? `<p class="prose podcast-description">${escapeHtml(description)}</p>` : ''}
     ${categories.length ? `<p>Temáticas · ${categories.map(escapeHtml).join(', ')}</p>` : ''}
     ${guests ? `<p>Invitadas · ${escapeHtml(guests)}</p>` : ''}
@@ -129,7 +159,7 @@ export function podcastEpisode(id, episodes, state) {
     ${episode.architectIds.length ? `<section class="prose"><h2>Arquitectas participantes</h2>
       <ul class="podcast-participants">${episode.architectIds.map(architectId => {
         const { name, photo, role } = participants.get(architectId) || {};
-        return `<li>${photo ? `<img src="${photo}" alt="" width="56" height="56" loading="lazy">` : ''}
+        return `<li>${photo ? `<img src="${escapeHtml(photo)}" alt="" width="56" height="56" loading="lazy">` : ''}
           <span>${link('perfil/' + architectId, escapeHtml(name || 'Ver perfil de arquitecta'))}
           ${role ? `<br><small>${escapeHtml(role)}</small>` : ''}</span></li>`;
       }).join('')}</ul></section>` : ''}`);
