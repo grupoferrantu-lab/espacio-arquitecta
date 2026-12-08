@@ -21,7 +21,7 @@ export function activeSection({ page, id }, publicationPage) {
   return Object.hasOwn(menuSection, section) ? menuSection[section] : section;
 }
 
-const catalogPages = new Set(['directorio', 'perfil', 'proyectos', 'publicacion', 'voces']);
+const catalogPages = new Set(['directorio', 'perfil', 'proyectos', 'publicacion']);
 
 export function needsCatalog({ page, id }) {
   return catalogPages.has(page) ||

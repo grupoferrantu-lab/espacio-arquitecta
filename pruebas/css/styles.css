@@ -381,6 +381,21 @@ nav a[aria-current=page],
   margin-bottom: 28px;
 }
 
+.podcast-episode-image {
+  display: block;
+  width: min(100%, 480px);
+  height: auto;
+  margin-bottom: 22px;
+}
+
+.podcast-description { white-space: pre-line; }
+
+.podcast-audio { max-width: 100%; }
+
+.podcast-participants { list-style: none; padding: 0; }
+.podcast-participants li { display: flex; align-items: center; gap: 12px; }
+.podcast-participants img { object-fit: cover; border-radius: 50%; }
+
 @media (max-width: 850px) {
   .podcast-intro {
     grid-template-columns: minmax(0, 1fr);
@@ -653,9 +668,10 @@ nav a[aria-current=page],
 }
 
 
-.podcast-results .card img {
+.podcast-results .card .podcast-episode-image {
   height: auto;
   aspect-ratio: 4 / 3;
+  object-fit: contain;
 }
 
 @media (min-width: 721px) {

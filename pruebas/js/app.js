@@ -1,17 +1,18 @@
 /* Navegación por hash para alojamiento estático. */
-import { podcastTopics } from '../data/podcast.js';
+import { normalizePodcastRows } from './podcast.js';
 import { normalizeAgendaRows } from './agenda.js?v=2';
 import * as participation from './participation.js';
 import { mergeSheetRows } from './catalog.js';
 import { activeSection, needsCatalog, parseRoute } from './core/router.js';
-import { fetchAgendaRows, fetchArchitectRows } from './integrations/sheets.js?v=3';
+import { fetchAgendaRows, fetchArchitectRows, fetchPodcastRows } from './integrations/sheets.js?v=4';
 import { activity, agenda, initActivity, initAgenda, renderRelatedArchitects } from './features/agenda.js?v=4';
-import { directory, initFilters, profile } from './features/directory.js?v=2';
+import { directory, initFilters, profile } from './features/directory.js?v=3';
 import { participationForm, initForm } from './features/forms.js?v=2';
 import { requestFormPage, initRequestForm } from './features/request-forms.js';
 import { community, home, initHeroVideo, memberships } from './features/institutional.js';
 import { encounterPublication, encounters, mentoring, services } from './features/lab.js';
-import { collectionPage, initCollectionFilters, publication, publicationSection } from './features/publications.js';
+import { collectionPage, initCollectionFilters, publication, publicationSection } from './features/publications.js?v=2';
+import { initPodcastFilters, initPodcastImageFallbacks, podcastEpisode, podcastList, renderProfileEpisodes } from './features/podcast.js?v=2';
 import { heading, missing, shell } from './ui/templates.js';
 
 const main = document.querySelector('main'),
@@ -21,13 +22,14 @@ const main = document.querySelector('main'),
 const catalog = {
   people: [],
   publications: [],
-  podcastTopics,
 };
 const agendaPages = new Set(['agenda', 'actividad', 'inscripcion']);
 const isActivity = page => page === 'actividad' || page === 'inscripcion';
 let events = [];
 let agendaLoadState = 'idle';
 let architectLoadState = 'idle';
+let episodes = [];
+let podcastLoadState = 'idle';
 let displayedRoute;
 let disposeRequestForm;
 
@@ -47,12 +49,13 @@ function renderView(route) {
   const usesCatalog = needsCatalog(route);
   if (usesCatalog && architectLoadState === 'idle') loadSheetArchitects();
   if (agendaPages.has(page) && agendaLoadState === 'idle') loadAgenda();
+  if ((page === 'voces' || page === 'perfil') && podcastLoadState === 'idle') loadPodcast();
   const agendaEvent = isActivity(page) ? events.find(event => event.id === id) : undefined;
   if (agendaEvent?.architectIds.length && architectLoadState === 'idle') loadSheetArchitects();
   const person = page === 'proyectos' && id
     ? catalog.people.find(p => p.id === id)
     : undefined;
-  const waitsForCatalog = usesCatalog && page !== 'directorio' && page !== 'voces';
+  const waitsForCatalog = usesCatalog && page !== 'directorio';
   let html;
   if (waitsForCatalog && architectLoadState === 'loading') {
     html = shell(heading('Directorio', 'Cargando catálogo…') + '<p role="status">Buscando perfiles y obras.</p>');
@@ -84,10 +87,10 @@ function renderView(route) {
         html = profile(id, catalog.people);
         break;
       case 'voces':
+        html = id ? podcastEpisode(id, episodes, podcastLoadState) : podcastList(episodes, podcastLoadState);
+        break;
       case 'proyectos':
-        html = id && page === 'proyectos' && !person
-          ? missing()
-          : collectionPage(page, person, catalog);
+        html = id && !person ? missing() : collectionPage(person, catalog);
         break;
       case 'publicacion':
         html = publication(id, catalog);
@@ -143,7 +146,13 @@ function renderView(route) {
     loadAgenda();
     renderView(route);
   });
-  if (main.querySelector('#collection-filters')) initCollectionFilters(main, page, person, catalog);
+  if (main.querySelector('#collection-filters')) initCollectionFilters(main, person, catalog);
+  if (main.querySelector('#podcast-filters')) initPodcastFilters(main, episodes);
+  if (page === 'perfil') renderProfileEpisodes(main, id, episodes);
+  main.querySelector('#podcast-retry')?.addEventListener('click', () => {
+    loadPodcast();
+    renderView(route);
+  });
   if (main.querySelector('#demo-form')) initForm(main);
   const requestForm = main.querySelector('#request-form');
   if (requestForm) disposeRequestForm = initRequestForm(requestForm);
@@ -215,5 +224,21 @@ async function loadAgenda() {
   if (route && agendaPages.has(route.page)) renderView(route);
 }
 
+async function loadPodcast() {
+  podcastLoadState = 'loading';
+  try {
+    episodes = normalizePodcastRows(await fetchPodcastRows());
+    podcastLoadState = 'ready';
+  } catch (error) {
+    podcastLoadState = 'error';
+    console.warn('No se pudieron cargar los episodios del podcast.', error);
+  }
+  const locationRoute = parseRoute(location.hash);
+  const route = locationRoute.skipToContent ? displayedRoute : locationRoute;
+  if (route?.page === 'voces') renderView(route);
+  if (route?.page === 'perfil') renderProfileEpisodes(main, route.id, episodes);
+}
+
 window.addEventListener('hashchange', render);
+initPodcastImageFallbacks(main);
 render();
