@@ -388,6 +388,10 @@ nav a[aria-current=page],
   margin-bottom: 22px;
 }
 
+.podcast-episode-image:not([src="assets/logo-cuadros.jpeg"]) {
+  filter: grayscale(100%);
+}
+
 .podcast-description { white-space: pre-line; }
 
 .podcast-audio { max-width: 100%; }
