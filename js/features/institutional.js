@@ -4,7 +4,7 @@ import { heading, link, shell } from '../ui/templates.js';
 export function home() { return `<section class="hero"><div class="hero-copy">
   <p class="eyebrow">Arquitectura · Comunidad · Conexiones</p>
   <h1>Un espacio para<br><em>construir juntas.</em></h1>
-  <p class="lead">Somos una comunidad de mujeres vinculadas al mundo de la arquitectura que desde distintas miradas y oficios, desde este espacio queremos reunirnos, aprender y conectar.</p><div class="actions">${link('voces', 'Sus Voces', 'button secondary')}${link('proyectos', 'Sus Obras', 'button secondary')}${link('directorio', 'Ellas', 'button secondary')}</div>
+  <p class="lead">Somos una comunidad de mujeres vinculadas al mundo de la arquitectura que desde distintas miradas y oficios, queremos reunirnos, aprender y conectar.</p><div class="actions">${link('voces', 'Sus Voces', 'button secondary')}${link('proyectos', 'Sus Obras', 'button secondary')}${link('directorio', 'Ellas', 'button secondary')}</div>
 </div><div class="hero-art"><img src="assets/patio.svg" alt="Ilustración arquitectónica de un patio con arcos, vegetación y luz cálida" width="800" height="800"><video class="hero-video" src="assets/video_inicio.mp4" poster="assets/patio.svg" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video><div class="art-caption">${link('comunidad', 'DESCUBRE EL ESPACIO')}</div></div></section><div class="strip"><span>Miradas diversas</span><span>Conocimiento compartido</span><span>Conexiones que crecen</span></div>`; }
 
 export function community() {
