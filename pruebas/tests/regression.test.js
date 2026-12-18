@@ -653,8 +653,7 @@ test('Podcast prioriza retratos de invitadas y pasa a RSS o al logotipo si falla
         const image = document.querySelector(selector);
         return image?.getAttribute('src') === src && image.alt === alt && image.complete && image.naturalWidth > 0;
       }, expected);
-      assert.equal(await locator.evaluate(image => getComputedStyle(image).filter),
-        expected.src === logo ? 'none' : 'grayscale(1)');
+      assert.equal(await locator.evaluate(image => getComputedStyle(image).filter), 'none');
     }
 
     await page.goto(baseUrl + '#/voces');
