@@ -43,4 +43,8 @@ Agenda consulta la lista completa de Apps Script con `?tipo=agenda` al abrirla p
 
 Cada fila de Agenda muestra el día y mes de inicio, el título, el tipo, la modalidad y el resumen cuando existe. La ficha usa el estado temporal de la API, muestra la información disponible y enlaza los perfiles publicados del directorio. Las actividades próximas o en curso ofrecen inscripción si existe una URL y descarga de calendario si tienen fecha suficiente. El archivo de calendario interpreta los horarios en la zona de Chile continental. Desde la ficha se puede compartir el enlace y volver a la vista y página seleccionadas durante la navegación.
 
-Los listados de Podcast y Obras permiten combinar filtros de arquitecta y tema. El episodio visible en Podcast enlaza a Spotify. Los artículos de Encuentros vuelven a su listado en el LAB. Las reacciones y comentarios de prueba se mantienen en memoria mientras se navega en la misma pestaña.
+Los listados de Podcast y Obras permiten combinar filtros de arquitecta y tema. El episodio visible en Podcast enlaza a Spotify. Los artículos de Encuentros vuelven a su listado en el LAB. El artículo `#/encuentros/mujeres-arquitectas` tiene ocultos los controles de reacciones y comentarios. Al final permite compartir por WhatsApp, Facebook, LinkedIn o el menú del dispositivo y copiar el enlace. En localhost se comparte la copia publicada en https://pruebas.espacioarquitecta.cl/.
+
+## Publicidad del pie de página
+
+El pie consulta el Gestor una vez al cargar el sitio con `tipo=publicidad`. Muestra los banners de FOOTER en el orden recibido. La vigencia incluye ambos días en America/Santiago y las fechas vacías dejan abierto ese límite. Hasta 720 px se usa la imagen móvil si está disponible. Los destinos HTTP o HTTPS se abren en otra pestaña. La invitación comercial permanece visible aunque no haya banners.

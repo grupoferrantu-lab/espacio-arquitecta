@@ -1,16 +1,17 @@
+import { initFooterAds } from './features/footer-ads.js';
 /* Navegación por hash para alojamiento estático. */
 import { normalizePodcastRows } from './podcast.js';
-import { normalizeAgendaRows } from './agenda.js?v=2';
+import { normalizeAgendaRows } from './agenda.js?v=3';
 import * as participation from './participation.js';
 import { mergeSheetRows } from './catalog.js';
 import { activeSection, needsCatalog, parseRoute } from './core/router.js';
-import { fetchAgendaRows, fetchArchitectRows, fetchPodcastRows } from './integrations/sheets.js?v=4';
+import { fetchAgendaRows, fetchArchitectRows, fetchPodcastRows } from './integrations/sheets.js?v=5';
 import { activity, agenda, initActivity, initAgenda, renderRelatedArchitects } from './features/agenda.js?v=4';
 import { directory, initFilters, profile } from './features/directory.js?v=3';
 import { participationForm, initForm } from './features/forms.js?v=2';
 import { requestFormPage, initRequestForm } from './features/request-forms.js';
 import { community, home, initHeroVideo, memberships } from './features/institutional.js';
-import { encounterPublication, encounters, mentoring, services } from './features/lab.js';
+import { encounterPublication, encounters, initArticleShare, mentoring, services } from './features/lab.js';
 import { collectionPage, initCollectionFilters, publication, publicationSection } from './features/publications.js?v=2';
 import { initPodcastFilters, initPodcastImageFallbacks, podcastEpisode, podcastList, renderProfileEpisodes } from './features/podcast.js?v=2';
 import { heading, missing, shell } from './ui/templates.js';
@@ -135,6 +136,7 @@ function renderView(route) {
   window.scrollTo(0, 0);
   if (location.hash) main.focus({ preventScroll: true });
 
+  if (main.querySelector('.article-share')) initArticleShare(main);
   if (page === 'inicio') initHeroVideo(main);
   if (page === 'directorio') initFilters(main, catalog.people, architectLoadState);
   if (page === 'agenda' && agendaLoadState === 'ready') initAgenda(main, events);
@@ -242,3 +244,5 @@ async function loadPodcast() {
 window.addEventListener('hashchange', render);
 initPodcastImageFallbacks(main);
 render();
+
+initFooterAds(document.querySelector('.footer-ad'));

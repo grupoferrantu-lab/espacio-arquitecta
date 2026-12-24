@@ -87,7 +87,7 @@ async function withPage(viewport, check, sheetsResponse = { json: sheetRows }) {
   try {
     await mockTurnstile(page);
     await page.route('https://script.google.com/**', route => route.fulfill(
-      new URL(route.request().url()).searchParams.get('tipo') === 'podcasts' ? { json: [] } : sheetsResponse,
+      ['podcasts', 'publicidad'].includes(new URL(route.request().url()).searchParams.get('tipo')) ? { json: [] } : sheetsResponse,
     ));
     await page.route('**/*.mp4', route => route.abort());
     await check(page);
@@ -315,24 +315,23 @@ test('el directorio filtra todos los perfiles antes de paginar', async () => {
   }, { json: profiles });
 });
 
-test('participación de Encuentros conserva el estado en la pestaña', async () => {
+test('Encuentros permite compartir el artículo y volver al listado sin mostrar reacciones', async () => {
   await withPage({ width: 1366, height: 900 }, async page => {
     const article = `${baseUrl}pruebas/#/encuentros/mujeres-arquitectas`;
     await page.goto(article);
-    const like = page.getByRole('button', { name: 'Me gusta' });
-    await like.click();
-    assert.equal(await like.getAttribute('aria-pressed'), 'true');
-    const message = 'Comentario de prueba';
-    await page.locator('#comment-text').fill(message);
-    await page.getByRole('button', { name: 'Publicar comentario' }).click();
-    await page.locator('#comment-list').getByText(message).waitFor();
+    await page.locator('.encounter-article h1').waitFor();
+    assert.equal(await page.locator('#editorial-participation, #comment-text').count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Me gusta' }).count(), 0);
+    const url = 'https://pruebas.espacioarquitecta.cl/#/encuentros/mujeres-arquitectas';
+    for (const [id, key] of [['whatsapp', 'text'], ['facebook', 'u'], ['linkedin', 'url']]) {
+      const href = await page.locator('#article-' + id).getAttribute('href');
+      assert.ok(new URL(href).searchParams.get(key).endsWith(url));
+    }
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.locator('#article-copy').click();
+    assert.equal(await page.locator('#article-copy-fallback input').inputValue(), url);
     await page.getByRole('link', { name: /Volver a Encuentros/ }).click();
-    await page.goBack();
-    await page.locator('#comment-list').getByText(message).waitFor();
-    assert.equal(await like.getAttribute('aria-pressed'), 'true');
-    await page.reload();
-    assert.equal(await like.getAttribute('aria-pressed'), 'false');
-    assert.equal(await page.locator('#comment-list').getByText(message).count(), 0);
+    await page.waitForURL('**/#/servicios/encuentros');
   });
 });
 test('el directorio distingue una lista vacía de un fallo de Sheets', async () => {
@@ -728,7 +727,7 @@ test('carga el catálogo bajo demanda y comparte la consulta durante la navegaci
     let release;
     const pending = new Promise(resolve => { release = resolve; });
     await page.route('https://script.google.com/**', async route => {
-      if (new URL(route.request().url()).searchParams.get('tipo') === 'podcasts') return route.fulfill({ json: [] });
+      if (['podcasts', 'publicidad'].includes(new URL(route.request().url()).searchParams.get('tipo'))) return route.fulfill({ json: [] });
       requests++;
       await pending;
       await route.fulfill({ json: sheetRows });
@@ -756,6 +755,54 @@ test('carga el catálogo bajo demanda y comparte la consulta durante la navegaci
       assert.equal(requests, 1);
     } finally {
       release();
+    }
+  });
+});
+
+test('Publicidad del footer filtra por vigencia en Chile y conserva orden, enlaces e imagen móvil', async () => {
+  await withPage({ width: 1366, height: 900 }, async page => {
+    await page.clock.setFixedTime(new Date('2026-12-24T01:00:00Z'));
+    const ad = {
+      ubicacion: 'FOOTER', tipo: 'BANNER', fecha_inicio: '2026-12-23', fecha_fin: '2026-12-23',
+      imagen_url: 'https://drive.google.com/file/d/banner/view', anunciante: 'Marca',
+    };
+    await page.route('**/exec?tipo=publicidad', route => route.fulfill({ json: [
+      { ...ad, titulo: 'Primero', destino_url: 'https://example.org/', imagen_movil_url: 'https://example.org/mobile.png' },
+      { ...ad, destino_url: 'javascript:alert(1)' },
+      { ...ad, fecha_inicio: '2026-12-24', fecha_fin: '' },
+      { ...ad, fecha_inicio: '', fecha_fin: '2026-12-22' },
+      { ...ad, ubicacion: 'HOME' }, { ...ad, tipo: 'VIDEO' },
+    ] }));
+    const logo = route => route.fulfill({ path: 'assets/logo-cuadros.jpeg' });
+    await page.route('https://drive.google.com/**', logo);
+    await page.route('https://example.org/**', logo);
+    await page.goto(baseUrl + 'pruebas/#/comunidad');
+    const images = page.locator('.footer-ad img');
+    await images.nth(1).waitFor();
+    await images.first().waitFor();
+    assert.deepEqual(await images.evaluateAll(list => list.map(img => img.alt)), ['Primero', 'Marca']);
+    assert.match(await images.first().getAttribute('src'), /thumbnail\?id=banner/);
+    const link = page.locator('.footer-ad a');
+    assert.equal(await link.getAttribute('href'), 'https://example.org/');
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => document.querySelector('.footer-ad img').currentSrc.endsWith('/mobile.png'));
+    assert.match(await images.nth(1).evaluate(img => img.currentSrc), /thumbnail/);
+  });
+});
+
+test('El footer mantiene la invitación sin reservar espacio si falla la publicidad', async () => {
+  await withPage({ width: 390, height: 844 }, async page => {
+    for (const response of [{ status: 503 }, { json: [] }, { json: [
+      { ubicacion: 'FOOTER', tipo: 'BANNER', imagen_url: 'https://example.org/broken.png' },
+    ] }]) {
+      await page.route('**/exec?tipo=publicidad', route => route.fulfill(response));
+      await page.route('https://example.org/**', route => route.abort());
+      await page.goto(baseUrl + '#/comunidad', { waitUntil: 'networkidle' });
+      assert.equal(await page.locator('.footer-ad').isVisible(), false);
+      assert.equal(await page.locator('.footer-ad img').count(), 0);
+      assert.ok(await page.getByText(/Tu marca y producto/).isVisible());
     }
   });
 });
