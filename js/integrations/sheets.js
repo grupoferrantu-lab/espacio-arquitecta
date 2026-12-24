@@ -28,3 +28,7 @@ export async function fetchAgendaRows() {
 export async function fetchPodcastRows() {
   return requireRows(await fetchSheetData(endpoint + '?tipo=podcasts'));
 }
+
+export async function fetchAdvertisingRows() {
+  return requireRows(await fetchSheetData(endpoint + '?tipo=publicidad'));
+}

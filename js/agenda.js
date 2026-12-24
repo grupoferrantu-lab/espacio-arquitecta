@@ -104,3 +104,5 @@ export function selectAgenda(events, view) {
       return view === 'past' ? second.localeCompare(first) : first.localeCompare(second);
     });
 }
+
+export { date as calendarDate, externalUrl };

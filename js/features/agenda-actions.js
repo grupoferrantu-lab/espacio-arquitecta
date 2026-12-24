@@ -1,3 +1,4 @@
+import { initShare } from './share.js';
 import { agendaClock } from '../agenda.js';
 
 const icsText = value => value.replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n')
@@ -69,36 +70,7 @@ export function initActivityActions(root, event) {
   const url = new URL(location.href);
   url.hash = '#/actividad/' + event.id;
   const data = { title: event.title, url: url.href };
-  const feedback = root.querySelector('#agenda-share-status');
-  const whatsapp = root.querySelector('#agenda-whatsapp');
-  whatsapp.href = 'https://wa.me/?text=' + encodeURIComponent(event.title + '\n' + data.url);
-
-  const field = root.querySelector('#agenda-copy-fallback');
-  root.querySelector('#agenda-copy').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(data.url);
-      feedback.textContent = 'Enlace copiado.';
-    } catch {
-      field.hidden = false;
-      const input = field.querySelector('input');
-      input.value = data.url;
-      input.focus();
-      input.select();
-      feedback.textContent = 'Selecciona y copia el enlace.';
-    }
-  });
-
-  const nativeShare = root.querySelector('#agenda-native-share');
-  if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
-    nativeShare.hidden = false;
-    nativeShare.addEventListener('click', async () => {
-      try {
-        await navigator.share(data);
-      } catch (error) {
-        if (error.name !== 'AbortError') feedback.textContent = 'No se pudo compartir. Puedes copiar el enlace.';
-      }
-    });
-  }
+  initShare(root, 'agenda', data);
 
   root.querySelector('#agenda-calendar')?.addEventListener('click', () => {
     const file = new Blob([calendarFile(event, calendarDates(event))], { type: 'text/calendar;charset=utf-8' });

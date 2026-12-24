@@ -295,6 +295,13 @@ nav a[aria-current=page],
   letter-spacing: .1em;
 }
 
+.article-share { margin-bottom: 32px; }
+.article-share h2 { font-size: 24px; margin-bottom: 16px; }
+.article-share .actions { margin: 0; gap: 10px; }
+.article-share [hidden] { display: none; }
+.article-share label:not([hidden]), .article-share p:not(:empty) { display: block; margin: 14px 0 0; }
+.article-share p:empty { display: none; }
+
 .encounter-closing {
   padding: 54px 25px;
   background: var(--encounter-ink);
@@ -359,17 +366,24 @@ nav a[aria-current=page],
 }
 
 .footer-ad {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
+  margin: 0;
+  flex: 1 1 300px;
+  min-width: 0;
+  gap: 20px;
+  align-items: center;
 }
 
-.footer-ad-logo {
-  padding: 8px 14px;
-  border: 1px solid currentColor;
-  color: var(--primary);
-  font: bold 19px/1.15 Georgia, serif;
-  letter-spacing: 0.02em;
+.footer-ad:not(:has(> :not([hidden]))) { display: none; }
+.footer-ad > :not([hidden]) { width: min(100%, 300px); }
+.footer-ad img {
+  display: block;
+  width: 100%;
+  max-height: 155px;
+  object-fit: contain;
+}
+
+@media (max-width: 720px) {
+  .footer-ad { justify-content: center; }
 }
 
 
