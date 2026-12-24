@@ -1,3 +1,4 @@
+import { initShare } from './share.js';
 import { encounterArticle } from '../../data/encuentro-mujeres-arquitectas.js';
 import { offerings } from '../../data/lab.js';
 import * as participation from '../participation.js';
@@ -38,15 +39,34 @@ export function encounterPublication(id) {
       <div class="encounter-body">${encounterArticle.body}</div>
       <section class="encounter-closing">${encounterArticle.closing}</section>
     </article>
-    ${shell(participation.render(id) + link('servicios/encuentros', 'Volver a Encuentros', 'button secondary'))}`;
+    ${shell(shareArticle() + link('servicios/encuentros', 'Volver a Encuentros', 'button secondary'))}`;
 }
 
 export function mentoring() {
-  return shell(crumb('servicios', 'ESPACIOaRQUITECTA LAB') +
-    heading('ESPACIOaRQUITECTA LAB', 'Mentoría y coaching', 'Acompañamiento práctico para avanzar hacia un resultado concreto.') +
-    '<p class="lead">Servicio aparte de las membresías, con sesiones individuales y programas grupales de pocas semanas.</p>' +
-    '<div class="grid"><article class="person"><h2>De egresada a primer proyecto</h2><p>Define los pasos para convertir tus conocimientos en un primer proyecto.</p></article>' +
-    '<article class="person"><h2>De profesional a liderazgo</h2><p>Trabaja un objetivo de liderazgo con pasos concretos para tu práctica profesional.</p></article></div>' +
-    '<p class="notice" style="margin-top:32px">Programas propuestos. Fechas, duración específica, precios y condiciones por definir.</p>' +
-    link('servicios', 'Volver al LAB →', 'button secondary'));
+  return shell('<div class="intro"><h1>Mentorías y Coaching</h1><p class="lead">En construcción</p></div>');
+}
+
+function shareArticle() {
+  return `<section class="article-share" aria-labelledby="article-share-title">
+    <h2 id="article-share-title">Compartir artículo</h2>
+    <div class="actions">
+      <a class="button secondary small" id="article-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="button secondary small" id="article-facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a class="button secondary small" id="article-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <button class="button secondary small" id="article-copy" type="button">Copiar enlace</button>
+      <button class="button secondary small" id="article-native-share" type="button" hidden>Más opciones</button>
+    </div>
+    <label id="article-copy-fallback" hidden>Enlace directo<input type="url" readonly></label>
+    <p id="article-share-status" role="status"></p>
+  </section>`;
+}
+
+export function initArticleShare(root) {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const url = new URL('./', local ? 'https://pruebas.espacioarquitecta.cl/' : location.href);
+  url.hash = '/encuentros/' + encounterArticle.id;
+  const encoded = encodeURIComponent(url.href);
+  root.querySelector('#article-facebook').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encoded;
+  root.querySelector('#article-linkedin').href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encoded;
+  initShare(root, 'article', { title: encounterArticle.title, url: url.href });
 }
